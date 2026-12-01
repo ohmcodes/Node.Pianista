@@ -3,6 +3,7 @@ import { Stage, GRADE_COLORS } from '../engine/stage.js';
 import { Synth } from '../audio/synth.js';
 import { Mic } from '../mic/mic.js';
 import { store } from './store.js';
+import { api, auth } from '../api.js';
 import { loadIndex, esc } from './library.js';
 
 const synth = new Synth(); // shared across lessons so the AudioContext is created once
@@ -112,6 +113,21 @@ export async function renderPlayer(view, id) {
   };
   $('mic').onclick = () => { if (mic.running) { mic.stop(); $('mic').textContent = 'Enable microphone'; $('micmsg').textContent = 'Mic off.'; } else startMic(); };
   $('dev').onchange = () => { if (mic.running) startMic(); };
+
+  // community comments (needs the server; hidden when offline)
+  const cm = document.createElement('section'); cm.className = 'panel'; cm.style.marginTop = '16px'; view.append(cm);
+  const loadComments = async () => {
+    try {
+      const { comments } = await api(`/comments/${encodeURIComponent(sheet.id)}`);
+      cm.innerHTML = `<b>Comments</b>${auth.user ? '<div class="row"><input id="ct" maxlength="500" placeholder="Share a tip…" style="flex:1"><button id="cs">Post</button></div>' : '<small class="muted">Sign in to comment.</small>'}` +
+        (comments.map((c) => `<div><b>${esc(c.name)}</b> <small class="muted">${new Date(c.created).toLocaleDateString()}</small><br>${esc(c.text)}</div>`).join('') || '<small class="muted">No comments yet.</small>');
+      cm.querySelector('#cs')?.addEventListener('click', async () => {
+        const text = cm.querySelector('#ct').value.trim(); if (!text) return;
+        await api(`/comments/${encodeURIComponent(sheet.id)}`, { method: 'POST', body: { text } }); loadComments();
+      });
+    } catch { cm.remove(); }
+  };
+  loadComments();
 
   let last = performance.now(), raf;
   const frame = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; player.update(dt); stage.draw(dt); hud(); raf = requestAnimationFrame(frame); };

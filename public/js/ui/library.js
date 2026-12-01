@@ -1,4 +1,8 @@
 import { store } from './store.js';
+import { api } from '../api.js';
+import { API_BASE } from '../config.js';
+
+let community = {};
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LEVELS = ['beginner', 'intermediate', 'advanced', 'pro'];
@@ -41,7 +45,7 @@ export async function renderLibrary(view) {
       return `<div class="card" data-id="${esc(s.id)}">
         <h3>${esc(s.title)} ${fresh(s, 2) ? '<span class="chip lv">New</span>' : ''}</h3><small>${esc(s.composer)}</small>
         <div><span class="chip lv">${esc(s.level)}</span><span class="chip">${esc(s.genre)}</span><span class="chip">${s.hands.join('+')}</span></div>
-        <div class="stars" data-id="${esc(s.id)}" title="Your rating">${starsHtml(my)}</div>
+        <div class="stars" data-id="${esc(s.id)}" title="Your rating">${starsHtml(my)} ${community[s.id] ? `<small class="muted">${community[s.id].avg} (${community[s.id].n})</small>` : ''}</div>
         <small>${p ? `Best ${p.best} · ${'★'.repeat(p.stars)} · ${p.plays}×` : 'Not played yet'} · ${esc(s.license)}</small></div>`;
     }).join('') || '<p class="muted">No sheets match.</p>';
     $('more').style.display = list.length > shown ? '' : 'none';
@@ -54,7 +58,8 @@ export async function renderLibrary(view) {
     const card = e.target.closest('.card'); if (card) location.hash = `#/play/${encodeURIComponent(card.dataset.id)}`;
   };
   draw();
-  fetch('/api/harvest/status').then((r) => r.json()).then((s) => {
+  api('/ratings').then((r) => { community = r.ratings; draw(); }).catch(() => {}); // community averages (needs server)
+  fetch(API_BASE + '/api/harvest/status').then((r) => r.json()).then((s) => {
     $('hv').textContent = s.lastRun ? `Library auto-updates daily · last import ${new Date(s.lastRun).toLocaleString()} (+${s.added} new)` : 'Library auto-updates daily from free, licensed sources.';
   }).catch(() => {});
 }

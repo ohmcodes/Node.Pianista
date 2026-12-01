@@ -3,6 +3,7 @@ import { store } from './ui/store.js';
 import { renderLibrary } from './ui/library.js';
 import { renderPlayer } from './ui/playerView.js';
 import { renderHelp } from './ui/help.js';
+import { initAccount, syncNow } from './ui/account.js';
 
 const root = document.documentElement;
 const view = document.getElementById('view');
@@ -20,6 +21,8 @@ document.getElementById('footer').innerHTML =
   `<div>${Object.entries(SITE.donate).map(([k, u]) => `<a href="${u}" target="_blank" rel="noopener">♥ ${k}</a>`).join('')}</div>` +
   `<div style="margin-top:8px">© ${new Date().getFullYear()} ${SITE.name} · <a href="${SITE.github}" target="_blank" rel="noopener">Source on GitHub</a> · MIT License</div>`;
 
+initAccount(document.getElementById('acct'));
+syncNow();
 let cleanup = null;
 async function route() {
   cleanup?.(); cleanup = null;

@@ -6,13 +6,15 @@ try { data = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* private mode */ } };
 
 export const store = {
+  onChange: () => {}, // set by account.js to trigger cloud sync
+  save,
   get: () => data,
   setPref(k, v) { data.prefs[k] = v; save(); },
   setSetting(k, v) { data.settings[k] = v; save(); },
-  rate(id, n) { data.ratings[id] = n; save(); },
+  rate(id, n) { data.ratings[id] = n; save(); this.onChange(); },
   record(id, r) {
     const p = data.progress[id] || { plays: 0, best: 0, stars: 0 };
     p.plays++; p.best = Math.max(p.best, r.score); p.stars = Math.max(p.stars, r.stars); p.acc = Math.max(p.acc || 0, r.acc); p.lastAt = Date.now();
-    data.progress[id] = p; save();
+    data.progress[id] = p; save(); this.onChange();
   },
 };

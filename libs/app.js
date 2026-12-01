@@ -14,6 +14,7 @@ const ALLOWED = [/\.itch\.zone$/, /\.itch\.io$/, /^https?:\/\/localhost(:\d+)?$/
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY); // behind Caddy/nginx
   app.use(compression());
   app.use(cors({ origin: (o, cb) => cb(null, !o || ALLOWED.some((r) => r.test(o)) || o === process.env.PUBLIC_URL) }));
   app.use(express.json({ limit: '2mb' }));

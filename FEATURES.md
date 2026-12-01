@@ -10,6 +10,8 @@
 - Library: 15 starter sheets (public domain / original), search, genre/level/hands filters, personal star ratings, local progress
 - Moving background (drifting aurora glows + parallax stars, pulses on hits; toggleable)
 - Dark/light theme with accent color dropdown
+- Accounts: guest (local), Google, itch.io sign-in (needs client IDs in .env); Bearer-token sessions; progress syncs to the account (max-merge, offline-safe)
+- Community ratings (average shown on cards) and per-sheet comments
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 
