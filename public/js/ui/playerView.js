@@ -162,7 +162,7 @@ export async function renderPlayer(view, id, opts = {}) {
     try {
       await mic.start($('dev').value || undefined);
       $('mic').textContent = 'Disable microphone'; $('micmsg').textContent = 'Listening… play your piano.';
-      if (!S.muteKeys) { S.muteKeys = true; $('muteKeys').checked = true; // session only: not saved, so the next visit is not silently muted apply(); $('micmsg').textContent += ' (app sound muted so you only hear your own piano; untick "Hear only my piano" to hear the app)'; }
+      if (!S.muteKeys) { S.muteKeys = true; $('muteKeys').checked = true; /* session only: not saved, so the next visit is not silently muted */ apply(); $('micmsg').textContent += ' (app sound muted so you only hear your own piano; untick "Hear only my piano" to hear the app)'; }
       refreshDevices();
     } catch (e) { $('micmsg').textContent = 'Mic error: ' + e.message; }
   };

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.0 — SoundFonts
+- Vendored SpessaSynth, SoundFont picker (player/editor/compose), fetch script + licenses manifest, real-time capture export for SoundFont mixes, muted badge (auto-mute is session-only), syntax test for all JS files.
+
 ## 0.8.0 — Feedback
 - More hit effects + combo banners, metronome, backing modes, real hear-only-my-piano mute (master gain), volume persisted.
 
