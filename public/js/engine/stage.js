@@ -7,7 +7,7 @@ export const GRADE_COLORS = { perfect: '#22d3ee', good: '#4ade80', bad: '#fbbf24
 export class Stage {
   constructor(canvas, player) {
     this.c = canvas; this.g = canvas.getContext('2d'); this.p = player;
-    this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', vfx: true, bg: true, bgStyle: 'aurora', hitFx: 'mix' };
+    this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', vfx: true, bg: true, bgStyle: 'aurora', hitFx: 'mix', fingers: false };
     this.pressed = new Map(); this.held = new Map(); this.fx = []; this.parts = []; this.pops = [];
     this.lo = 48; this.hi = 83;
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
@@ -144,6 +144,14 @@ export class Stage {
     for (const fn of layers[style] || layers.aurora) fn();
   }
 
+  fingerBadge(g, n, cx, cy, r) {
+    g.save(); g.shadowBlur = 0; g.globalAlpha = 1;
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx, cy, Math.max(r, 7), 0, 6.2832); g.fill();
+    g.strokeStyle = 'rgba(5,10,25,.7)'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#0b1020'; g.font = `800 ${Math.max(10, r * 1.35)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(String(n), cx, cy + 0.5); g.restore();
+  }
+
   label(m) { return this.opts.labels === 'solfege' ? SOLFEGE[m % 12] : NAMES[m % 12]; }
   /** Hand color; black keys get their own per-hand color so left/right are distinguishable on sharps/flats. */
   color(hand, m) { const black = m != null && isBlack(m); return hand === 'L' ? (black ? this.opts.colorLB : this.opts.colorL) : (black ? this.opts.colorRB : this.opts.colorR); }
@@ -242,10 +250,12 @@ export class Stage {
       g.fillStyle = col; g.shadowColor = col; g.shadowBlur = e.req ? 12 : 0;
       g.beginPath(); g.roundRect(x, top, w, Math.max(h, 4), 6); g.fill(); g.shadowBlur = 0;
       g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; g.stroke(); // outline keeps dimmed / black-key notes readable on dark backgrounds
-      if (this.opts.labels !== 'off' && w > 16 && h > 16) {
+      const fin = this.opts.fingers && e.finger && w > 14 && h > 14;
+      if (this.opts.labels !== 'off' && w > 16 && h > 16 && !(fin && h < 34)) {
         g.fillStyle = 'rgba(5,10,25,.9)'; g.font = `600 ${Math.min(14, w * 0.5)}px system-ui`; g.textAlign = 'center';
         g.fillText(this.label(e.midi), x + w / 2, b - 5);
       }
+      if (fin) this.fingerBadge(g, e.finger, x + w / 2, Math.min(top + 12, b - 11), Math.min(10, w * 0.4));
       if (e.lyric && top > 14) { g.fillStyle = css.getPropertyValue('--text').trim() || '#fff'; g.font = '600 13px system-ui'; g.textAlign = 'center'; g.fillText(e.lyric, x + w / 2, top - 5); }
       g.globalAlpha = 1;
     }
@@ -266,6 +276,7 @@ export class Stage {
         g.fillStyle = down || want ? '#0b1020' : '#64748b'; g.font = `${Math.min(12, w * 0.4)}px system-ui`; g.textAlign = 'center';
         g.fillText(this.label(m), x + w / 2, this.hitY + h - 8);
       }
+      if (this.opts.fingers && wantEv?.finger && w > 12) this.fingerBadge(g, wantEv.finger, x + w / 2, this.hitY + h - (black ? 14 : 30), Math.min(10, w * 0.4));
     };
     for (let m = this.lo; m <= this.hi; m++) if (!isBlack(m)) keyDraw(m, false);
     for (let m = this.lo; m <= this.hi; m++) if (isBlack(m)) keyDraw(m, true);

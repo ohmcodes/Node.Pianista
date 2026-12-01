@@ -88,3 +88,15 @@ test('a weak expected note is confirmed with a lower bar', () => {
   const hint = detectNotes(db, 48000, 16384, range, { minDb: -60, prominence: 22, expected: new Set([60, 64, 67]) });
   assert.ok(free.size < 3 && hint.size === 3, `free ${free.size}, hinted ${hint.size}`);
 });
+
+import { assignFingers } from '../public/js/engine/fingering.js';
+test('fingering: C major scale, chords, left hand mirror, explicit f wins', () => {
+  const sc = [60, 62, 64, 65, 67, 69, 71, 72].map((midi, i) => ({ t: i, midi, hand: 'R' }));
+  assignFingers(sc);
+  assert.deepEqual(sc.map((e) => e.finger), [1, 2, 3, 1, 2, 3, 4, 5], 'thumb-under after finger 3, ends on 5');
+  const ch = assignFingers([60, 64, 67].map((midi) => ({ t: 0, midi, hand: 'R' })));
+  assert.deepEqual(ch.map((e) => e.finger), [1, 3, 5]);
+  const lh = assignFingers([48, 52, 55].map((midi) => ({ t: 0, midi, hand: 'L' })));
+  assert.deepEqual(lh.map((e) => e.finger), [5, 3, 1], 'left hand: lowest note = little finger');
+  assert.equal(assignFingers([{ t: 0, midi: 60, hand: 'R', f: 4 }])[0].finger, 4);
+});

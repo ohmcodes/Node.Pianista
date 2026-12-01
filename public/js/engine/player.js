@@ -1,3 +1,5 @@
+import { assignFingers } from './fingering.js';
+
 /** Lesson clock + judging. Modes: 'wait' (clock stops until required notes are played) and 'follow' (play-along). */
 export const GRADES = { perfect: 100, good: 60, bad: 20 };
 
@@ -21,6 +23,7 @@ export class Player {
     this.sheet = sheet;
     this.events = sheet.tracks.flatMap((tr) => tr.notes.map((n) => ({ ...n, hand: tr.hand, state: 'pending', grade: null })))
       .sort((a, b) => a.t - b.t || a.midi - b.midi);
+    assignFingers(this.events);
     this.applySettings({});
     this.reset();
   }

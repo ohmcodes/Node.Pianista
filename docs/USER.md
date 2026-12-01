@@ -10,3 +10,6 @@ See the in-app **Help** page for the always-current version. Quick tour:
 6. **Import**: MIDI, MusicXML, audio/video, or record yourself playing a memorized piece.
 7. **Game**: daily challenge and leaderboards.
 8. **Sound**: choose a SoundFont (grand piano, upright, 128 instruments) or add your own `.sf2`.
+
+## Finger numbers
+In the player panel set **Fingers -> Show 1-5**. Each falling note and the key to press show 1 (thumb) to 5 (little finger). The numbers are suggestions computed by the app.

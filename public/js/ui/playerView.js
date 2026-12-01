@@ -14,7 +14,7 @@ export async function renderPlayer(view, id, opts = {}) {
   const meta = (await allItems()).find((s) => s.id === id);
   if (!meta) { view.innerHTML = '<p>Sheet not found. <a href="#/">Back to library</a></p>'; return null; }
   const sheet = await loadSheet(meta);
-  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, muteKeys: false, vfx: true, hitFx: 'mix', backingMode: 'other', bgStyle: 'aurora', volume: 0.8, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', ...store.get().settings };
+  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', fingers: 'off', speed: 1, backing: true, muteKeys: false, vfx: true, hitFx: 'mix', backingMode: 'other', bgStyle: 'aurora', volume: 0.8, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', ...store.get().settings };
   let metronome = false; // set by apply()
   if (S.bg === false) S.bgStyle = 'off'; // migrate the old on/off checkbox
 
@@ -35,6 +35,7 @@ export async function renderPlayer(view, id, opts = {}) {
         <label>Mode <select id="mode"><option value="wait">Wait for me</option><option value="follow">Play along</option></select></label>
         <label>Hands <select id="hands"><option value="B">Both</option><option value="R">Right (voice)</option><option value="L">Left (chords)</option></select></label>
         <label>Check <select id="check"><option value="pitch">Pitch</option><option value="rhythm">Rhythm only</option></select></label>
+        <label>Fingers <select id="fingers"><option value="off">Off</option><option value="on">Show 1–5</option></select></label>
         <label>Notes <select id="labels"><option value="letters">Letters</option><option value="solfege">Do Re Mi</option><option value="off">Off</option></select></label>
         <label>Speed <input id="speed" type="range" min="0.4" max="1.5" step="0.05"><b id="sv"></b></label>
         <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05"></label>
@@ -91,7 +92,7 @@ export async function renderPlayer(view, id, opts = {}) {
     $('backhint').textContent = S.hands === 'B' && (S.backingMode === 'other' || S.backingMode === 'both') ? 'Hands = Both: you play everything, so there is no other hand. Pick Right or Left hand to hear the rest.' : '';
     synth.setMuted(S.muteKeys && !player.demo);
     $('mutedBadge').hidden = !(S.muteKeys && !player.demo);
-    Object.assign(stage.opts, { labels: S.labels, vfx: S.vfx, bg: S.bgStyle !== 'off', bgStyle: S.bgStyle, colorR: S.colorR, colorL: S.colorL, colorRB: S.colorRB, colorLB: S.colorLB, hitFx: S.hitFx });
+    Object.assign(stage.opts, { labels: S.labels, fingers: S.fingers === 'on', vfx: S.vfx, bg: S.bgStyle !== 'off', bgStyle: S.bgStyle, colorR: S.colorR, colorL: S.colorL, colorRB: S.colorRB, colorLB: S.colorLB, hitFx: S.hitFx });
     synth.setVolume(S.volume);
     mic.sens = S.sens;
     $('sv').textContent = S.speed.toFixed(2) + '×';
@@ -100,7 +101,7 @@ export async function renderPlayer(view, id, opts = {}) {
     const el = $(id); el[type] = S[key];
     el.oninput = el.onchange = () => { S[key] = type === 'checked' ? el.checked : (el.type === 'range' ? +el.value : el.value); store.setSetting(key, S[key]); apply(); };
   };
-  bind('mode', 'mode'); bind('hands', 'hands'); bind('check', 'check'); bind('labels', 'labels'); bind('speed', 'speed');
+  bind('mode', 'mode'); bind('hands', 'hands'); bind('check', 'check'); bind('labels', 'labels'); bind('fingers', 'fingers'); bind('speed', 'speed');
   bind('backingMode', 'backingMode'); bind('hitFx', 'hitFx'); bind('muteKeys', 'muteKeys', 'checked'); bind('vfx', 'vfx', 'checked'); bind('bgStyle', 'bgStyle'); bind('volume', 'volume'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('cRB', 'colorRB'); bind('cLB', 'colorLB'); bind('sens', 'sens');
   if (opts.game) ['mode', 'hands', 'check'].forEach((k) => { $(k).disabled = true; });
   apply();

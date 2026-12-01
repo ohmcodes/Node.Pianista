@@ -3,6 +3,9 @@
 ## 0.13.3 — Entrypoint installs dependencies
 - Image ENTRYPOINT runs deploy/run-steps.sh (skips npm ci when node_modules is current) so every container, including the harvester, installs prod deps before starting; fixes "Cannot find package 'dotenv'" on deploy.
 
+## 0.15.0 — Finger numbers
+- Player setting "Fingers: Show 1–5": white badges on falling notes and on the key you must press. Fingering is computed automatically (engine/fingering.js: chord spreads + a small dynamic program for melodies, left hand mirrored); a note's own `f` field (1-5) overrides it.
+
 ## 0.14.1 — Wake lock fallback (iPad/iPhone/http)
 - Screen Wake Lock only exists on https/localhost, so over http://<ip> (and on older iOS) nothing happened. Fallback: a muted looping mp4 (public/assets/nosleep.mp4) started on first tap. On iPad use the https:// address (port 3020) for the real lock (iOS 16.4+) and for the mic.
 
