@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.0 — Accounts
+- node:sqlite database, Google/itch/guest sign-in, progress sync, community ratings + comments, API tests.
+
 ## 0.2.0 — Harvester
 - Moving animated stage background (toggle in the panel).
 - Dependency-free MIDI reader + MIDI->lesson converter (`functions/midi.js`), Mutopia adapter, incremental daily harvest with checkpointing, library "New" filter, tests.
