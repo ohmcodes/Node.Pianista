@@ -1,12 +1,12 @@
 import { Player } from '../engine/player.js';
 import { Stage, GRADE_COLORS } from '../engine/stage.js';
-import { Synth } from '../audio/synth.js';
+import { synth } from '../audio/shared.js';
+import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { Mic } from '../mic/mic.js';
 import { store } from './store.js';
 import { api, auth } from '../api.js';
 import { loadIndex, allItems, loadSheet, esc } from './library.js';
 
-const synth = new Synth(); // shared across lessons so the AudioContext is created once
 
 export async function renderPlayer(view, id, opts = {}) {
   const idx = await loadIndex();
@@ -25,6 +25,7 @@ export async function renderPlayer(view, id, opts = {}) {
     <div class="player" id="pl">
       <div class="stagewrap" id="sw"><canvas id="cv"></canvas>
         <div class="hud"><span id="score">0</span><span id="combo"></span><span id="status"></span></div>
+        <button id="mutedBadge" class="mutedbadge" hidden title="Click to let the app play sound again">🔇 App sound muted · click to unmute</button>
         <div class="fab"><button id="pp" title="Start / pause">▶</button><button id="tp" title="Show / hide panel">☰</button><button id="fs" title="Full screen">⛶</button></div>
         <div class="overlay" id="ov"><div class="box" id="ovb"></div></div></div>
       <div class="panel">
@@ -35,6 +36,7 @@ export async function renderPlayer(view, id, opts = {}) {
         <label>Notes <select id="labels"><option value="letters">Letters</option><option value="solfege">Do Re Mi</option><option value="off">Off</option></select></label>
         <label>Speed <input id="speed" type="range" min="0.4" max="1.5" step="0.05"><b id="sv"></b></label>
         <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05"></label>
+        ${soundPickerHtml()}
         <label title="What the app plays for you while you practice">Backing <select id="backingMode"><option value="other">Other hand plays</option><option value="metronome">Metronome only</option><option value="both">Other hand + metronome</option><option value="off">Off</option></select></label>
         <small class="muted" id="backhint" style="margin-top:-6px"></small>
         <label title="Silences everything the app plays (keys, backing, metronome) so you only hear your own piano. Listen still plays.">Hear only my piano <input id="muteKeys" type="checkbox"></label>
@@ -67,6 +69,7 @@ export async function renderPlayer(view, id, opts = {}) {
   const onFs = () => { if (!document.fullscreenElement) pl.classList.remove('pseudo'); setTimeout(() => stage.resize(), 100); };
   document.addEventListener('fullscreenchange', onFs);
   $('pp').onclick = () => $('go').click();
+  $('mutedBadge').onclick = () => { S.muteKeys = false; $('muteKeys').checked = false; store.setSetting('muteKeys', false); apply(); };
   if (S.panelHidden) pl.classList.add('nopanel');
 
   const player = new Player(synth); player.load(sheet);
@@ -79,6 +82,7 @@ export async function renderPlayer(view, id, opts = {}) {
     metronome = S.backingMode === 'metronome' || S.backingMode === 'both';
     $('backhint').textContent = S.hands === 'B' && (S.backingMode === 'other' || S.backingMode === 'both') ? 'Hands = Both: you play everything, so there is no other hand. Pick Right or Left hand to hear the rest.' : '';
     synth.setMuted(S.muteKeys && !player.demo);
+    $('mutedBadge').hidden = !(S.muteKeys && !player.demo);
     Object.assign(stage.opts, { labels: S.labels, vfx: S.vfx, bg: S.bgStyle !== 'off', bgStyle: S.bgStyle, colorR: S.colorR, colorL: S.colorL, colorRB: S.colorRB, colorLB: S.colorLB, hitFx: S.hitFx });
     synth.setVolume(S.volume);
     mic.sens = S.sens;
@@ -158,7 +162,7 @@ export async function renderPlayer(view, id, opts = {}) {
     try {
       await mic.start($('dev').value || undefined);
       $('mic').textContent = 'Disable microphone'; $('micmsg').textContent = 'Listening… play your piano.';
-      if (!S.muteKeys) { S.muteKeys = true; store.setSetting('muteKeys', true); $('muteKeys').checked = true; apply(); $('micmsg').textContent += ' (app sound muted so you only hear your own piano; untick "Hear only my piano" to hear the app)'; }
+      if (!S.muteKeys) { S.muteKeys = true; $('muteKeys').checked = true; // session only: not saved, so the next visit is not silently muted apply(); $('micmsg').textContent += ' (app sound muted so you only hear your own piano; untick "Hear only my piano" to hear the app)'; }
       refreshDevices();
     } catch (e) { $('micmsg').textContent = 'Mic error: ' + e.message; }
   };
@@ -183,6 +187,7 @@ export async function renderPlayer(view, id, opts = {}) {
   let last = performance.now(), raf;
   const frame = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; player.update(dt); stage.draw(dt); hud(); raf = requestAnimationFrame(frame); };
   raf = requestAnimationFrame(frame);
+  bindSoundPicker(view.querySelector('.soundpick'));
   window.__pianista = { player, stage, mic, synth }; // debugging / tests
 
   return () => { cancelAnimationFrame(raf); mic.stop(); player.pause(); document.removeEventListener('fullscreenchange', onFs); holds.forEach((h) => h.release()); midiIn?.inputs.forEach((i) => { i.onmidimessage = null; }); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };

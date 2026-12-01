@@ -1,12 +1,13 @@
 import { Roll } from '../editor/roll.js';
 import { printHtml } from '../editor/engrave.js';
 import { blankLesson, finalizeLesson, validateLesson, GENRES, LEVELS, SHARE_LICENSES } from '../shared/lesson.js';
-import { Synth, playLesson } from '../audio/synth.js';
+import { playLesson } from '../audio/synth.js';
+import { synth } from '../audio/shared.js';
+import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { store } from './store.js';
 import { api, auth } from '../api.js';
 import { allItems, loadSheet, esc } from './library.js';
 
-const synth = new Synth();
 const SIGS = { '4/4': [4, 4], '3/4': [3, 4], '2/4': [2, 4], '6/8': [6, 8] };
 
 export async function renderEditor(view, id) {
@@ -45,7 +46,7 @@ export async function renderEditor(view, id) {
     <label class="inl">Zoom <input id="zoom" type="range" min="24" max="160" value="64"></label>
     <label class="inl"><input id="letters" type="checkbox" checked> Letters</label>
     <label class="inl">Lyric <input id="lyric" maxlength="24" placeholder="select a note" style="width:130px" disabled></label>
-    <button id="clear">Clear all</button><button id="del">Delete sheet</button>
+    ${soundPickerHtml()}<button id="clear">Clear all</button><button id="del">Delete sheet</button>
     <small class="muted" id="count"></small>
   </div>
   <div id="roll" class="rollwrap"></div>
@@ -58,6 +59,7 @@ export async function renderEditor(view, id) {
   </div>`;
   const $ = (q) => view.querySelector('#' + q);
   const msg = (t) => { $('count').textContent = t; };
+  bindSoundPicker(view.querySelector('.soundpick'));
 
   const roll = new Roll($('roll'), lesson, {
     onChange: () => { count(); },

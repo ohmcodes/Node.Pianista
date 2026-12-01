@@ -1,12 +1,13 @@
 import { Roll } from '../editor/roll.js';
-import { Synth, playLesson, INSTRUMENTS } from '../audio/synth.js';
-import { renderProject, encodeMp3, encodeWav, encodeMidi, download } from '../audio/export.js';
+import { playLesson, INSTRUMENTS } from '../audio/synth.js';
+import { synth } from '../audio/shared.js';
+import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
+import { renderProject, captureProject, encodeMp3, encodeWav, encodeMidi, download } from '../audio/export.js';
 import { Mic } from '../mic/mic.js';
 import { finalizeLesson, blankLesson } from '../shared/lesson.js';
 import { store } from './store.js';
 import { esc } from './library.js';
 
-const synth = new Synth();
 const COLORS = ['#38bdf8', '#f59e0b', '#34d399', '#fb7185', '#a78bfa', '#fbbf24'];
 let uid = 0;
 const newTrack = (i, name) => ({ id: `t${Date.now().toString(36)}${uid++}`, name: name || `Track ${i + 1}`, instrument: i === 0 ? 'piano' : i === 1 ? 'bass' : 'strings', vol: 0.8, mute: false, solo: false, color: COLORS[i % COLORS.length], hand: i === 0 ? 'R' : 'L', notes: [] });
@@ -30,11 +31,13 @@ export async function renderCompose(view, id) {
       <label class="inl">Zoom <input id="zoom" type="range" min="24" max="160" value="56"></label>
       <label class="inl">Record from <select id="src"><option value="both">Mic + MIDI keyboard</option><option value="mic">Microphone</option><option value="midi">MIDI keyboard</option></select></label>
       <small class="muted" id="msg"></small></div>
+      ${soundPickerHtml()}
       <div id="roll" class="rollwrap"></div></div>
   </div>
   <p class="muted" style="font-size:13px">Click the grid to add notes to the <b>selected track</b>. <b>Record</b> counts in 4 beats, then captures what you play on the mic / MIDI keyboard into the selected track (quantized to the snap). <b>Make lesson</b> merges tracks into a right-hand / left-hand practice sheet you can edit, practice and share.</p>`;
   const $ = (q) => view.querySelector('#' + q);
   const msg = (t) => { $('msg').textContent = t; };
+  bindSoundPicker(view.querySelector('.soundpick'));
 
   const roll = new Roll($('roll'), p, { onChange: () => {}, onSelect: () => {}, onAudition: (m) => synth.noteOn(m, 0.8, 0.5, 0, cur().instrument) });
   roll.opts.ppb = 56; roll.opts.hand = active; roll.resize();
@@ -121,7 +124,7 @@ export async function renderCompose(view, id) {
   $('save').onclick = save;
   const exporter = (label, fn) => async () => {
     if (!total()) return msg('Nothing to export yet'); msg(`${label}: rendering…`);
-    try { const buf = await renderProject(p); const base = (p.title || 'composition').replace(/[^\w-]+/g, '_'); await fn(buf, base); msg(`${label} exported`); } catch (e) { msg(`${label} failed: ${e.message}`); }
+    try { const buf = synth.engine ? await captureProject(p, synth, (s) => msg(`${label}: recording in real time… ${s}s left`)) : await renderProject(p); const base = (p.title || 'composition').replace(/[^\w-]+/g, '_'); await fn(buf, base); msg(`${label} exported`); } catch (e) { msg(`${label} failed: ${e.message}`); }
   };
   $('mp3').onclick = exporter('MP3', async (buf, base) => download(await encodeMp3(buf), `${base}.mp3`));
   $('wav').onclick = exporter('WAV', async (buf, base) => download(encodeWav(buf), `${base}.wav`));

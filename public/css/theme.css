@@ -105,3 +105,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .dd-menu li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; }
 .dd-menu li:hover, .dd-menu li:focus { background: color-mix(in srgb, var(--text) 10%, transparent); outline: none; }
 .dd-menu li[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+
+.mutedbadge { position: absolute; left: 12px; top: 44px; z-index: 3; font-size: 12px; padding: 4px 10px; border-radius: 99px; background: color-mix(in srgb, var(--bg) 78%, #f87171 22%); border-color: #f87171; }
+.mutedbadge[hidden] { display: none; }
+.soundpick { display: flex; flex-direction: column; gap: 6px; }

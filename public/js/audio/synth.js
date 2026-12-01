@@ -98,6 +98,7 @@ export class Synth {
 /** Sustained note for touch/MIDI input: sounds until release() (piano still decays naturally). */
 Synth.prototype.hold = function hold(midi, vel = 0.85, instrument = 'piano') {
   this.init(); if (!this.offline && this.ctx.state !== 'running') this.ctx.resume();
+  if (this.engine?.hold) return this.engine.hold(midi, vel, instrument);
   const g = this.ctx.createGain(); g.connect(this.out || this.master);
   const prev = this.out; this.out = g; this.noteOn(midi, vel, 20, 0, instrument); this.out = prev;
   return { release: () => { const t = this.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, instrument === 'piano' ? 0.35 : 0.08); setTimeout(() => g.disconnect(), 2500); } };
