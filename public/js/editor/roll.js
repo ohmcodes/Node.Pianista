@@ -12,7 +12,7 @@ export class Roll {
     this.lesson = lesson; this.cb = cb;
     this.opts = { snap: 0.25, ppb: 64, hand: 'R', letters: true, beats: 32, pan: false };
     this.lo = 36; this.hi = 96; this.scale = 1;
-    this.sel = null; this.drag = null; this.playhead = null; this.cursor = null; this.pointers = new Map(); this.space = false;
+    this.sel = null; this.drag = null; this.playhead = null; this.cursor = null; this.pointers = new Map(); this.space = false; this.keysDown = new Set();
     host.innerHTML = '<div class="rollscroll"><canvas class="rollgutter"></canvas><canvas class="rollmain"></canvas></div>';
     this.scroll = host.firstChild; this.gut = this.scroll.children[0]; this.cv = this.scroll.children[1];
     const c = this.cv; c.oncontextmenu = (e) => e.preventDefault();
@@ -38,6 +38,9 @@ export class Roll {
   track(key) { return this.lesson.tracks.find((t) => (t.id ?? t.hand) === key) || this.lesson.tracks[0]; }
   all() { return this.lesson.tracks.flatMap((t) => (t.hidden ? [] : t.notes.map((n) => ({ n, hand: t.hand, track: t })))); }
 
+  /** Light up a key (PC keyboard / MIDI / touch) in the keyboard gutter and its row. */
+  keyOn(m) { this.keysDown.add(m); this.draw(); }
+  keyOff(m) { this.keysDown.delete(m); this.draw(); }
   setScale(s) { const mid = this.scroll.scrollTop + this.scroll.clientHeight / 2, m = this.hi - mid / this.row; this.scale = s; this.resize(); this.scroll.scrollTop = Math.max(0, (this.hi - m) * this.row - this.scroll.clientHeight / 2); }
   setRange(lo, hi) { this.lo = Math.max(21, lo); this.hi = Math.min(108, hi); this.resize(); }
   /** Choose a range (key count) and make sure existing notes fit; scroll to them. */
@@ -137,6 +140,8 @@ export class Roll {
       g.fillStyle = isBlack(m) ? 'rgba(120,140,180,.10)' : 'rgba(120,140,180,.03)'; g.fillRect(0, y, W, row);
       if (m % 12 === 0) { g.fillStyle = 'rgba(120,140,180,.35)'; g.fillRect(0, y + row - 1, W, 1); }
     }
+    const accent = col('--accent', '#22d3ee');
+    for (const m of this.keysDown) if (m >= this.lo && m <= this.hi) { g.globalAlpha = 0.28; g.fillStyle = accent; g.fillRect(0, (this.hi - m) * row, W, row); g.globalAlpha = 1; }
     const bpb = this.lesson.timeSig ? (this.lesson.timeSig[0] * 4) / this.lesson.timeSig[1] : 4;
     for (let b = 0; b * ppb < W; b += this.opts.snap) {
       const x = b * ppb; const bar = Math.abs(b % bpb) < 1e-6, beat = Math.abs(b % 1) < 1e-6;
@@ -162,14 +167,14 @@ export class Roll {
     const lfs = Math.max(8, Math.min(24, row * 0.68));
     for (let m = this.hi; m >= this.lo; m--) { // white keys first
       if (isBlack(m)) continue; const y = (this.hi - m) * row;
-      gg.fillStyle = '#e2e8f0'; gg.fillRect(0, y, GW, Math.max(1, row - 1));
-      gg.fillStyle = m % 12 === 0 ? '#0f172a' : '#475569'; gg.font = `${m % 12 === 0 ? '700' : '600'} ${lfs}px system-ui`; gg.textBaseline = 'middle';
+      const on = this.keysDown.has(m); gg.fillStyle = on ? accent : '#e2e8f0'; gg.fillRect(0, y, GW, Math.max(1, row - 1));
+      gg.fillStyle = on ? '#04101c' : m % 12 === 0 ? '#0f172a' : '#475569'; gg.font = `${m % 12 === 0 ? '700' : '600'} ${lfs}px system-ui`; gg.textBaseline = 'middle';
       gg.fillText(NAMES[m % 12] + (m % 12 === 0 || row >= 12 ? Math.floor(m / 12) - 1 : ''), 5, y + row / 2 + 0.5);
     }
     for (let m = this.hi; m >= this.lo; m--) { // black keys on top
       if (!isBlack(m)) continue; const y = (this.hi - m) * row, bw = GW * 0.66;
-      gg.fillStyle = '#111827'; gg.fillRect(0, y + 0.5, bw, Math.max(2, row - 1));
-      if (row >= 11) { gg.fillStyle = '#cbd5e1'; gg.font = `600 ${Math.max(7, lfs * 0.8)}px system-ui`; gg.fillText(NAMES[m % 12], 4, y + row / 2 + 0.5); }
+      const onB = this.keysDown.has(m); gg.fillStyle = onB ? accent : '#111827'; gg.fillRect(0, y + 0.5, bw, Math.max(2, row - 1));
+      if (row >= 11) { gg.fillStyle = onB ? '#04101c' : '#cbd5e1'; gg.font = `600 ${Math.max(7, lfs * 0.8)}px system-ui`; gg.fillText(NAMES[m % 12], 4, y + row / 2 + 0.5); }
     }
     gg.textBaseline = 'alphabetic';
     gg.fillStyle = 'rgba(0,0,0,.35)'; gg.fillRect(GW - 1, 0, 1, H);

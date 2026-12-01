@@ -35,6 +35,7 @@
 - PC keyboard as a piano (player, editor, composer) and Web MIDI keyboards; **Step input** (type notes with keys/MIDI), record to a track from PC keys or MIDI
 - Builds: itch.io HTML5 zip, Windows portable .exe (Electron), Android debug APK (Capacitor), all talking to pianista.ohmcodes.com
 - PC keyboard in 3 rows (low Z-M, mid A-J, high Q-U, Shift = sharp) or the classic 2-row layout with black keys; on-screen octave announcement for [ ] and a live octave readout
+- Keys light up in the Create/Compose roll keyboard (and its row) while you press PC / MIDI keys; the PC-key layout + octave panel sits above the roll
 - Piano-roll keyboard shows every key letter and grows with Size (60-200%)
 - Media automation: `npm run media` regenerates screenshots, demo video + GIF, itch.io cover/banner/page text and the README gallery from the live app
 - Help page, footer with GitHub + donation links

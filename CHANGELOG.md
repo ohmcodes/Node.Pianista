@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.12.1 — Key feedback
+- Pressed keys light up in Create and Compose; keyboard layout/octave panel moved above the roll.
+
 ## 0.12.0 — Media automation
 - `npm run media` (Playwright + ffmpeg-static): screenshots (desktop/light/phone), demo mp4 + gif, itch cover/banner/social images, itch DESCRIPTION.md with butler commands, README gallery + features sync. 3-row PC keyboard + octave toast, lettered/zoomable roll keyboard.
 

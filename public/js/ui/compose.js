@@ -37,8 +37,8 @@ export async function renderCompose(view, id) {
       <label class="inl">Record from <select id="src"><option value="both">Mic + MIDI keyboard</option><option value="mic">Microphone</option><option value="midi">MIDI keyboard</option><option value="keys">PC keyboard</option></select></label>
       <small class="muted" id="msg"></small></div>
       ${soundPickerHtml()}
-      <div id="roll" class="rollwrap"></div>
-      ${keyboardPanelHtml()}</div>
+      ${keyboardPanelHtml()}
+      <div id="roll" class="rollwrap"></div></div>
   </div>
   <p class="muted" style="font-size:13px">Keyboard layout and octave are in the Keys box below. Zoom: ctrl+wheel or pinch · pan: ✋ button, Space-drag or middle mouse. Click the grid to add notes to the <b>selected track</b>. <b>Record</b> counts in 4 beats, then captures what you play on the mic / MIDI keyboard into the selected track (quantized to the snap). <b>Make lesson</b> merges tracks into a right-hand / left-hand practice sheet you can edit, practice and share.</p>`;
   const $ = (q) => view.querySelector('#' + q);
@@ -133,8 +133,8 @@ export async function renderCompose(view, id) {
 
   // PC keyboard + MIDI keyboard: always audition on the selected track's instrument; while recording they are captured
   const kHolds = new Map();
-  const kDown = (m) => { kHolds.get(m)?.release(); kHolds.set(m, synth.hold(m, 0.85, cur().instrument)); if (rec?.keys) rec.on(m); };
-  const kUp = (m) => { kHolds.get(m)?.release(); kHolds.delete(m); if (rec?.keys) rec.off(m); };
+  const kDown = (m) => { roll.keyOn(m); kHolds.get(m)?.release(); kHolds.set(m, synth.hold(m, 0.85, cur().instrument)); if (rec?.keys) rec.on(m); };
+  const kUp = (m) => { roll.keyOff(m); kHolds.get(m)?.release(); kHolds.delete(m); if (rec?.keys) rec.off(m); };
   const unKeys = bindKeyboardPanel(view.querySelector('.kbpanel'), { onDown: kDown, onUp: kUp });
   const unMidi = bindMidi({ onDown: kDown, onUp: kUp }, (names) => { view.querySelector('.kb-midi').textContent = names === null ? 'MIDI: not supported in this browser' : names.length ? 'MIDI: ' + names.join(', ') : ''; });
 

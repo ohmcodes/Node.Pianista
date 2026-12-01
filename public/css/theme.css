@@ -124,3 +124,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .kbpanel label { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); }
 .kbtoast { position: fixed; left: 50%; top: 76px; transform: translate(-50%, -10px); z-index: 80; background: var(--bg); color: var(--text); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 16px; font-weight: 600; box-shadow: 0 10px 40px rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: .18s; max-width: 92vw; text-align: center; }
 .kbtoast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.kbpanel { padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.kbpanel .kb-oct { color: var(--text); font-weight: 600; }

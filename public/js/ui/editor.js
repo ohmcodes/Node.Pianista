@@ -56,8 +56,8 @@ export async function renderEditor(view, id) {
     ${soundPickerHtml()}<button id="clear">Clear all</button><button id="del">Delete sheet</button>
     <small class="muted" id="count"></small>
   </div>
-  <div id="roll" class="rollwrap"></div>
   ${keyboardPanelHtml()}
+  <div id="roll" class="rollwrap"></div>
   <p class="muted" style="font-size:13px">Keyboard layout and octave are in the Keys box below. Zoom: ctrl+wheel or pinch · pan: ✋ button, Space-drag or middle mouse. Click empty grid to add a note · drag to move · drag the right edge to resize · right-click or Delete to remove. Notes in the <b>blue</b> track are the right-hand (voice/melody), <b>orange</b> the left-hand (chords/bass).</p>
   <div class="panel" id="sharebox" style="display:none;margin-top:10px">
     <b>Share to community</b>
@@ -102,14 +102,14 @@ export async function renderEditor(view, id) {
   const holds = new Map(); let heldCount = 0;
   const stepLen = () => +$('steplen').value;
   const kDown = (m) => {
-    holds.get(m)?.release(); holds.set(m, synth.hold(m)); heldCount++;
+    holds.get(m)?.release(); holds.set(m, synth.hold(m)); heldCount++; roll.keyOn(m);
     if (!$('step').checked) return;
     if (roll.cursor == null) roll.cursor = 0;
     const tr = roll.track(roll.opts.hand); const n = { t: roll.cursor, d: Math.max(0.05, stepLen() * 0.98), midi: m };
     tr.notes.push(n); if (m < roll.lo || m > roll.hi) roll.fitToNotes(); roll.select(n); roll.resize(); count();
   };
   const kUp = (m) => {
-    holds.get(m)?.release(); holds.delete(m); heldCount = Math.max(0, heldCount - 1);
+    holds.get(m)?.release(); holds.delete(m); heldCount = Math.max(0, heldCount - 1); roll.keyOff(m);
     if ($('step').checked && heldCount === 0) { roll.cursor = (roll.cursor ?? 0) + stepLen(); const x = roll.cursor * roll.ppb; if (x > roll.scroll.scrollLeft + roll.scroll.clientWidth - 60) roll.scroll.scrollLeft = x - 120; roll.draw(); }
   };
   $('step').onchange = () => { roll.stepMode = $('step').checked; if (roll.stepMode && roll.cursor == null) roll.cursor = 0; if (!roll.stepMode) roll.cursor = null; roll.draw(); msg(roll.stepMode ? 'Step input: play keys on your PC keyboard or MIDI keyboard. Space = rest, Backspace = step back.' : ''); };
