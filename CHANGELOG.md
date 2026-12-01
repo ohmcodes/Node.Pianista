@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.0 — Hymns, recording, deploy
+- Open Hymnal adapter (322 public-domain hymns/carols; stanza detection, 88 bpm, difficulty by speed/range), genre chips, worship/easter genres; shared Recorder (mic or keyboard) in Create + Compose; lean Dockerfile + deploy/runtime-steps.txt.
+
 ## 0.12.1 — Key feedback
 - Pressed keys light up in Create and Compose; keyboard layout/octave panel moved above the roll.
 

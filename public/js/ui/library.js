@@ -42,6 +42,7 @@ export async function renderLibrary(view) {
       <select id="h"><option value="">Any hands</option><option value="R">Right hand</option><option value="L">Left hand</option></select>
       <select id="n"><option value="">Any date</option><option value="1">Added today</option><option value="7">Added this week</option></select>
     </div>
+    <div class="chiprow" id="coll"></div>
     <div id="hv" class="muted" style="font-size:12px;margin-bottom:10px"></div>
     <div class="grid" id="grid"></div>
     <div style="text-align:center;margin:18px"><button id="more">Load more</button></div>`;
@@ -63,6 +64,12 @@ export async function renderLibrary(view) {
     }).join('') || '<p class="muted">No sheets match.</p>';
     $('more').style.display = list.length > shown ? '' : 'none';
   };
+  const COLL = [['All', ''], ['🎄 Christmas', 'holiday'], ['🙏 Worship hymns', 'worship'], ['✝ Easter', 'easter'], ['🎻 Classical', 'classical'], ['🧒 Kids songs', 'nursery'], ['🎷 Jazz & blues', 'jazz']];
+  const collBox = $('coll'); const have = new Set(genres);
+  collBox.innerHTML = COLL.filter(([, g]) => !g || have.has(g)).map(([label, g]) => `<button type="button" class="chipbtn" data-g="${g}">${label}</button>`).join('');
+  const paintColl = () => collBox.querySelectorAll('.chipbtn').forEach((b) => b.classList.toggle('on', b.dataset.g === $('g').value));
+  collBox.onclick = (e) => { const b = e.target.closest('.chipbtn'); if (!b) return; $('g').value = b.dataset.g; shown = PAGE; draw(); paintColl(); };
+  $('g').addEventListener('change', paintColl); paintColl();
   ['q', 'g', 'l', 'h', 'n'].forEach((id) => { $(id).oninput = () => { shown = PAGE; draw(); }; });
   $('more').onclick = () => { shown += PAGE; draw(); };
   $('grid').onclick = (e) => {

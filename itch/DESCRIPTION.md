@@ -56,6 +56,7 @@ Learn piano the fun way. Notes fall toward a keyboard; play them on your **real 
 Mouse / touch (multi-touch chords) · PC keyboard (Z S X D C V G B H N J M, Q 2 W 3 E R 5 T 6 Y 7 U, [ ] = octave) · MIDI keyboard · microphone.
 
 ### Credits & licenses
+Hymns and carols: The Open Hymnal Project (openhymnal.org), public-domain settings.
 Sheets are public domain / CC0 / CC-BY (each lists its source, e.g. the Mutopia Project). SoundFonts: FreePats (CC0 / CC-BY 3.0), GeneralUser GS. SoundFont engine: SpessaSynth (Apache-2.0). MP3 encoder: lamejs (LGPL). Source code MIT.
 
 ### What's new

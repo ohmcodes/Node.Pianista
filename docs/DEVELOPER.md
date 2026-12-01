@@ -33,6 +33,9 @@ All client targets use `scripts/build-all.js`, which copies `/public` to `dist/a
 ## Media (token-saving: one command)
 `npm run media` starts the app in-process and drives it with Playwright (installed Edge/Chrome, no browser download). It writes `media-out/screens/*.png`, `media-out/video/pianista-demo.{mp4,gif}` (timed frames encoded by ffmpeg-static), `itch/{cover-630x500,banner-1920x1080,social-1280x640,icon-512}.png` + `itch/DESCRIPTION.md` (page text, tags, butler commands; features and changelog come from FEATURES.md / CHANGELOG.md), copies the gallery to `docs/media` and rewrites the marked blocks in README.md. Run it after features change; `--only screens,video,itch,readme` or `--no-video` for partial runs. Upload the mp4 to YouTube and paste the link on the itch page.
 
+## Docker: nothing is baked in
+The image (`Dockerfile`) only holds Node + the source. Run the ordered steps in `deploy/runtime-steps.txt` from your own startup script when the container starts (`npm ci --omit=dev`, `node scripts/build-sheets.js`, `node scripts/fetch-soundfonts.js`, `node scripts/harvest/run.js`, then `node server.js`; the harvester service runs `node scripts/harvest/worker.js`). Every step is idempotent. `deploy/run-steps.sh` is a reference runner. Runtime needs only `dependencies` (adm-zip is one: the Open Hymnal adapter reads its zip).
+
 ## Server config
 See `.env.example`. Production: `NODE_ENV=production`, `HTTPS=0`, `TRUST_PROXY=1`, `PUBLIC_URL=https://pianista.ohmcodes.com`. CORS allows itch.io, `app://`, `https://localhost` (Capacitor) and `PUBLIC_URL`.
 

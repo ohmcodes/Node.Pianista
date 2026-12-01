@@ -1,0 +1,12 @@
+node_modules
+dist
+android
+media-out
+build
+data
+public/soundfonts
+public/sheets/harvested
+public/sheets/community
+public/sheets/index.json
+.git
+.env

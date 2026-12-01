@@ -1,3 +1,5 @@
+# The image is lean (no npm/downloads baked in). Run the steps in deploy/runtime-steps.txt from your own startup script
+# before starting the command below (or wrap the command: ["sh","deploy/run-steps.sh","node","server.js"]).
 services:
   web:
     build: .

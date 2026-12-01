@@ -1,0 +1,18 @@
+# Pianista - steps to run when the container STARTS (not baked into the image).
+# Your own startup script can run these lines in order, one per line (blank lines and "#" comments are ignored).
+# Each step is idempotent: re-running it only does the missing work, so it is safe on every restart.
+#
+# --- install (production deps only; devDependencies such as electron/playwright/sharp are NOT needed) ---
+npm ci --omit=dev
+# --- compile the 15 starter sheets and rebuild public/sheets/index.json ---
+node scripts/build-sheets.js
+# --- free SoundFont banks into public/soundfonts (~200 MB, skipped if present). Add "--all" for the 310 MB Salamander grand ---
+node scripts/fetch-soundfonts.js
+# --- first import of free sheets (Mutopia + Open Hymnal: Christmas/worship hymns). Skips what it already has ---
+node scripts/harvest/run.js
+# --- reclassify difficulty after harvests (offline, optional) ---
+node scripts/harvest/reclassify.js
+#
+# --- then start the processes (one container each, or both in your supervisor) ---
+# web server (port 3019):          node server.js
+# daily harvester (03:00 cron):    node scripts/harvest/worker.js

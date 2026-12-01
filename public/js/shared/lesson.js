@@ -1,5 +1,5 @@
 // Pure lesson helpers shared by the browser (editor, importers) and the server (validation). No DOM, no Node APIs.
-export const GENRES = ['classical', 'baroque', 'romantic', 'folk', 'nursery', 'pop', 'jazz', 'blues', 'holiday', 'technique', 'modern', 'other'];
+export const GENRES = ['classical', 'baroque', 'romantic', 'folk', 'nursery', 'pop', 'jazz', 'blues', 'holiday', 'worship', 'easter', 'technique', 'modern', 'other'];
 export const LEVELS = ['beginner', 'intermediate', 'advanced', 'pro'];
 export const SHARE_LICENSES = ['CC0', 'CC-BY 4.0', 'CC-BY-SA 4.0', 'Public Domain'];
 

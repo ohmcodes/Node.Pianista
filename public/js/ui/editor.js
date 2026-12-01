@@ -6,6 +6,7 @@ import { synth } from '../audio/shared.js';
 import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { store } from './store.js';
 import { RANGES } from '../editor/roll.js';
+import { Recorder } from '../audio/recorder.js';
 import { bindKeyboardPanel, bindMidi, keyboardPanelHtml } from '../audio/pckeys.js';
 import { api, auth } from '../api.js';
 import { allItems, loadSheet, esc } from './library.js';
@@ -38,11 +39,12 @@ export async function renderEditor(view, id) {
       <select id="sig">${opt(Object.keys(SIGS), sigKey)}</select>
     </div>
     <div class="row">
-      <button id="play" class="primary">▶ Play</button><button id="save">Save</button><button id="practice">Practice ▸</button>
+      <button id="play" class="primary">▶ Play</button><button id="rec" title="Record what you play into the selected hand's track">● Record</button><button id="save">Save</button><button id="practice">Practice ▸</button>
       <button id="print">Print / PDF</button><button id="export">Export JSON</button><button id="import">Import JSON</button><a class="chip" href="#/import" style="align-self:center">More imports (MIDI, MusicXML, audio)</a><button id="publish">Share to community</button>
     </div>
   </div>
   <div class="ed-tools row">
+    <label class="inl" title="Real piano: play near the microphone. Keyboard: use your PC keys or a MIDI keyboard.">Record with <select id="src"><option value="mic">Real piano (microphone)</option><option value="keys" selected>Keyboard (PC keys or MIDI)</option></select></label>
     <label class="inl">Draw with <select id="hand"><option value="R">Right hand (blue)</option><option value="L">Left hand (orange)</option></select></label>
     <label class="inl">Snap <select id="snap"><option value="1">1 beat</option><option value="0.5">1/2</option><option value="0.25" selected>1/4</option><option value="0.125">1/8</option></select></label>
     <label class="inl">Zoom <input id="zoom" type="range" min="24" max="160" value="64"></label>
@@ -103,6 +105,7 @@ export async function renderEditor(view, id) {
   const stepLen = () => +$('steplen').value;
   const kDown = (m) => {
     holds.get(m)?.release(); holds.set(m, synth.hold(m)); heldCount++; roll.keyOn(m);
+    if (recorder.mode === 'keys') { recorder.noteOn(m); return; }
     if (!$('step').checked) return;
     if (roll.cursor == null) roll.cursor = 0;
     const tr = roll.track(roll.opts.hand); const n = { t: roll.cursor, d: Math.max(0.05, stepLen() * 0.98), midi: m };
@@ -110,6 +113,7 @@ export async function renderEditor(view, id) {
   };
   const kUp = (m) => {
     holds.get(m)?.release(); holds.delete(m); heldCount = Math.max(0, heldCount - 1); roll.keyOff(m);
+    if (recorder.mode === 'keys') recorder.noteOff(m);
     if ($('step').checked && heldCount === 0) { roll.cursor = (roll.cursor ?? 0) + stepLen(); const x = roll.cursor * roll.ppb; if (x > roll.scroll.scrollLeft + roll.scroll.clientWidth - 60) roll.scroll.scrollLeft = x - 120; roll.draw(); }
   };
   $('step').onchange = () => { roll.stepMode = $('step').checked; if (roll.stepMode && roll.cursor == null) roll.cursor = 0; if (!roll.stepMode) roll.cursor = null; roll.draw(); msg(roll.stepMode ? 'Step input: play keys on your PC keyboard or MIDI keyboard. Space = rest, Backspace = step back.' : ''); };
@@ -121,6 +125,18 @@ export async function renderEditor(view, id) {
   addEventListener('keydown', stepKeys);
   const unKeys = bindKeyboardPanel(view.querySelector('.kbpanel'), { onDown: kDown, onUp: kUp });
   const unMidi = bindMidi({ onDown: kDown, onUp: kUp }, (names) => { view.querySelector('.kb-midi').textContent = names === null ? 'MIDI: not supported in this browser' : names.length ? 'MIDI: ' + names.join(', ') : 'MIDI: no keyboard found'; });
+
+  // recording (shared Recorder): real piano via microphone, or PC keyboard / MIDI keyboard, into the active hand's track
+  const recorder = new Recorder({
+    synth, getBpm: () => +$('bpm').value || 100, getSnap: () => roll.opts.snap, getTrack: () => roll.track(roll.opts.hand),
+    onFrame: (b, counting) => { roll.playhead = Math.max(0, b); const x = roll.playhead * roll.ppb; if (x > roll.scroll.scrollLeft + roll.scroll.clientWidth - 60) roll.scroll.scrollLeft = x - 120; msg(counting ? `Count-in… ${Math.ceil(-b)}` : `Recording… beat ${b.toFixed(1)}`); roll.draw(); },
+    onChange: () => { roll.resize(); count(); },
+    onState: (on) => { $('rec').textContent = on ? '■ Stop' : '● Record'; $('rec').classList.toggle('primary', on); $('src').disabled = on; if (on) { $('step').checked = false; roll.stepMode = false; roll.cursor = null; } else { roll.playhead = null; roll.resize(); count(); } },
+  });
+  $('rec').onclick = async () => {
+    if (recorder.active) { recorder.stop(); return; } if (player) stop();
+    try { await recorder.start($('src').value); } catch (e) { msg('Recording error: ' + e.message + ($('src').value === 'mic' ? ' (the mic needs https:// or localhost)' : '')); }
+  };
 
   // preview playback with moving playhead
   let player = null, raf = 0;
@@ -186,5 +202,5 @@ export async function renderEditor(view, id) {
     } catch (e) { $('sharemsg').textContent = e.message; }
   };
 
-  return () => { stop(); roll.destroy(); unKeys(); unMidi(); removeEventListener('keydown', stepKeys); holds.forEach((h) => h.release()); };
+  return () => { recorder.stop(); stop(); roll.destroy(); unKeys(); unMidi(); removeEventListener('keydown', stepKeys); holds.forEach((h) => h.release()); };
 }

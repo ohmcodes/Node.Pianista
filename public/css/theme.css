@@ -127,3 +127,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 
 .kbpanel { padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .kbpanel .kb-oct { color: var(--text); font-weight: 600; }
+
+.chiprow { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.chipbtn { border-radius: 99px; padding: 6px 14px; font-size: 14px; }
+.chipbtn.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 700; }

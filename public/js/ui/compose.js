@@ -3,7 +3,7 @@ import { playLesson, INSTRUMENTS } from '../audio/synth.js';
 import { synth } from '../audio/shared.js';
 import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { renderProject, captureProject, encodeMp3, encodeWav, encodeMidi, download } from '../audio/export.js';
-import { Mic } from '../mic/mic.js';
+import { Recorder } from '../audio/recorder.js';
 import { finalizeLesson, blankLesson } from '../shared/lesson.js';
 import { store } from './store.js';
 import { RANGES } from '../editor/roll.js';
@@ -34,7 +34,7 @@ export async function renderCompose(view, id) {
     <label class="inl">Keys <select id="rkeys"><option value="88">88 (A0–C8)</option><option value="61" selected>61 (C2–C7)</option><option value="49">49 (C2–C6)</option><option value="37">37 (C3–C6)</option></select></label>
     <button id="rpan" type="button" title="Hand tool: drag to pan (or hold Space, or middle mouse). Ctrl+wheel or pinch = zoom, Shift+wheel = sideways">✋ Pan</button><button id="rfit" type="button" title="Scroll to your notes">Fit</button>
       <label class="inl">Zoom <input id="zoom" type="range" min="24" max="160" value="56"></label>
-      <label class="inl">Record from <select id="src"><option value="both">Mic + MIDI keyboard</option><option value="mic">Microphone</option><option value="midi">MIDI keyboard</option><option value="keys">PC keyboard</option></select></label>
+      <label class="inl" title="Real piano: play near the microphone. Keyboard: use your PC keys or a MIDI keyboard.">Record with <select id="src"><option value="mic">Real piano (microphone)</option><option value="keys" selected>Keyboard (PC keys or MIDI)</option></select></label>
       <small class="muted" id="msg"></small></div>
       ${soundPickerHtml()}
       ${keyboardPanelHtml()}
@@ -95,46 +95,30 @@ export async function renderCompose(view, id) {
   const stop = () => { player?.stop(); player = null; cancelAnimationFrame(raf); roll.playhead = null; roll.draw(); $('play').textContent = '▶ Play'; };
   const total = () => Math.max(0, ...p.tracks.flatMap((t) => t.notes.map((n) => n.t + n.d)));
   $('play').onclick = () => {
-    if (player) return stop(); if (rec) return;
+    if (player) return stop(); if (recorder.active) return;
     if (!total()) return msg('Add or record some notes first');
     player = playLesson(synth, p, 0); $('play').textContent = '■ Stop'; const end = total();
     const tick = () => { if (!player) return; const b = player.beat(); roll.playhead = b; const x = b * roll.opts.ppb; if (x > roll.scroll.scrollLeft + roll.scroll.clientWidth - 40) roll.scroll.scrollLeft = x - 80; roll.draw(); if (b > end + 1) return stop(); raf = requestAnimationFrame(tick); };
     tick();
   };
 
-  // recording: mic + Web MIDI -> quantized notes in the active track
-  let rec = null; let mic = null; let midiAccess = null;
-  const stopRec = () => {
-    if (!rec) return; const { open, track } = rec; const now = (performance.now() - rec.t0) / 60000 * p.bpm;
-    for (const [m, s] of open) pushNote(track, m, s, now);
-    cancelAnimationFrame(rec.raf); mic?.stop(); mic = null;
-    if (midiAccess) midiAccess.inputs.forEach((i) => { i.onmidimessage = null; });
-    rec = null; $('rec').textContent = '● Record'; $('rec').classList.remove('primary'); roll.resize(); paintTracks(); msg('Recorded. Press Play to listen, or edit notes in the grid.');
-  };
-  const q = (b) => Math.round(b / roll.opts.snap) * roll.opts.snap;
-  const pushNote = (track, m, start, end) => { const t = Math.max(0, q(start)); track.notes.push({ t, d: Math.max(roll.opts.snap, q(end) - t || roll.opts.snap), midi: m }); };
+  // recording (shared Recorder): real piano via microphone, or PC keyboard / MIDI keyboard
+  const recorder = new Recorder({
+    synth, getBpm: () => p.bpm, getSnap: () => roll.opts.snap, getTrack: () => cur(),
+    onFrame: (b, counting) => { roll.playhead = Math.max(0, b); msg(counting ? `Count-in… ${Math.ceil(-b)}` : `Recording… beat ${b.toFixed(1)}`); roll.draw(); },
+    onChange: () => roll.resize(),
+    onState: (on) => { $('rec').textContent = on ? '■ Stop recording' : '● Record'; $('rec').classList.toggle('primary', on); $('src').disabled = on; if (!on) { roll.playhead = null; roll.resize(); paintTracks(); msg('Recorded. Press Play to listen, or edit notes in the grid.'); } },
+  });
+  const stopRec = () => recorder.stop();
   $('rec').onclick = async () => {
-    if (rec) return stopRec(); if (player) stop();
-    const src = $('src').value; const track = cur(); const open = new Map();
-    const beatNow = () => (performance.now() - rec.t0) / 60000 * p.bpm;
-    const on = (m) => { if (!rec || rec.counting || open.has(m)) return; open.set(m, beatNow()); synth.noteOn(m, 0.7, 0.4, 0, track.instrument); };
-    const off = (m) => { if (!rec || !open.has(m)) return; pushNote(track, m, open.get(m), beatNow()); open.delete(m); roll.resize(); };
-    try {
-      if (src !== 'midi' && src !== 'keys') { mic = new Mic(); mic.sens = 0.6; mic.setRange(36, 96); mic.onNote = on; mic.onOff = off; await mic.start(); }
-      rec = { open, track, counting: true, t0: performance.now() + (60000 / p.bpm) * 4, raf: 0, on, off, keys: src !== 'mic' }; // PC keyboard + MIDI keyboard feed the same capture
-    } catch (e) { rec = null; mic?.stop(); mic = null; return msg('Recording error: ' + e.message); }
-    // 4-beat count-in with clicks, then capture
-    const beatMs = 60000 / p.bpm; rec.t0 = performance.now() + beatMs * 4;
-    $('rec').textContent = '■ Stop recording'; $('rec').classList.add('primary');
-    for (let i = 0; i < 4; i++) setTimeout(() => synth.noteOn(i === 0 ? 84 : 79, 0.6, 0.05, 0, 'pluck'), i * beatMs);
-    const loop = () => { if (!rec) return; const b = beatNow(); rec.counting = b < 0; roll.playhead = Math.max(0, b); msg(b < 0 ? `Count-in… ${Math.ceil(-b)}` : `Recording… beat ${b.toFixed(1)}`); roll.draw(); rec.raf = requestAnimationFrame(loop); };
-    loop();
+    if (recorder.active) return stopRec(); if (player) stop();
+    try { await recorder.start($('src').value); } catch (e) { msg('Recording error: ' + e.message + ($('src').value === 'mic' ? ' (the mic needs https:// or localhost)' : '')); }
   };
 
   // PC keyboard + MIDI keyboard: always audition on the selected track's instrument; while recording they are captured
   const kHolds = new Map();
-  const kDown = (m) => { roll.keyOn(m); kHolds.get(m)?.release(); kHolds.set(m, synth.hold(m, 0.85, cur().instrument)); if (rec?.keys) rec.on(m); };
-  const kUp = (m) => { roll.keyOff(m); kHolds.get(m)?.release(); kHolds.delete(m); if (rec?.keys) rec.off(m); };
+  const kDown = (m) => { roll.keyOn(m); kHolds.get(m)?.release(); kHolds.set(m, synth.hold(m, 0.85, cur().instrument)); recorder.mode === 'keys' && recorder.noteOn(m); };
+  const kUp = (m) => { roll.keyOff(m); kHolds.get(m)?.release(); kHolds.delete(m); recorder.mode === 'keys' && recorder.noteOff(m); };
   const unKeys = bindKeyboardPanel(view.querySelector('.kbpanel'), { onDown: kDown, onUp: kUp });
   const unMidi = bindMidi({ onDown: kDown, onUp: kUp }, (names) => { view.querySelector('.kb-midi').textContent = names === null ? 'MIDI: not supported in this browser' : names.length ? 'MIDI: ' + names.join(', ') : ''; });
 
