@@ -8,6 +8,8 @@ import { renderEditor } from './ui/editor.js';
 import { renderCompose } from './ui/compose.js';
 import { renderGame } from './ui/game.js';
 import { renderImport } from './ui/import.js';
+import { initWakeLock } from './ui/wake.js';
+initWakeLock();
 
 const root = document.documentElement;
 const view = document.getElementById('view');

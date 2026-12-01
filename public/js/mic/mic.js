@@ -9,6 +9,8 @@ export class Mic {
     this.onNote = () => {}; this.onOff = () => {}; this.onBeat = () => {}; this.onLevel = () => {};
     this.prev = new Map(); this.rmsAvg = 0.005; this.lastBeat = 0;
     this.active = new Map();
+    this.expectedFn = null; // () => Set<midi> of notes the lesson is waiting for (lowers their detection bar)
+    this.hist = new Map();  // midi -> recent dB values, to catch a re-struck note that never went silent
   }
 
   static async devices() {
@@ -38,7 +40,7 @@ export class Mic {
     this.stream?.getTracks().forEach((t) => t.stop());
     this.ctx?.close().catch(() => {});
     this.ctx = this.stream = this.analyser = null;
-    this.prev.clear();
+    this.prev.clear(); this.hist.clear();
   }
 
   get running() { return !!this.analyser; }
@@ -63,12 +65,16 @@ export class Mic {
     for (let m = this.range[0]; m <= this.range[1]; m++) midis.push(m);
     const act = detectNotes(this.db, this.ctx.sampleRate, this.analyser.fftSize, midis, {
       minDb: -55 - this.sens * 35, prominence: 22 - this.sens * 12, // higher sens = lower thresholds
+      expected: this.expectedFn?.() || null,
     });
     for (const [m, p] of act) {
-      const before = this.prev.get(m);
-      if (before === undefined || p - before >= 6) this.onNote(m, now);
+      // onset = newly sounding, or a rise of >=4 dB over the quietest of the last ~6 frames (smoothing spreads a re-strike over
+      // several frames, so the old frame-to-frame +6 dB test missed repeated notes and chord keys pressed while others still rang)
+      const h = this.hist.get(m) || []; const ref = h.length ? Math.min(...h) : undefined;
+      if (this.prev.get(m) === undefined || (ref !== undefined && p - ref >= 4)) { this.onNote(m, now); h.length = 0; }
+      h.push(p); if (h.length > 6) h.shift(); this.hist.set(m, h);
     }
-    for (const m of this.prev.keys()) if (!act.has(m)) this.onOff(m, now);
+    for (const m of this.prev.keys()) if (!act.has(m)) { this.onOff(m, now); this.hist.delete(m); }
     this.prev = act; this.active = act;
     this.raf = requestAnimationFrame(this.loop);
   };

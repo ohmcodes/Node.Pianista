@@ -123,12 +123,22 @@ export class Player {
     else if (midi != null) this.stats.wrong++;
   }
 
+  /** Notes the lesson wants right now (wait: the current group; follow: inside the timing window). The mic lowers its bar for these. */
+  expectedNow() {
+    if (!this.running || this.demo || !this.sheet) return null;
+    const lo = this.pos - 0.5 * this.bps, hi = this.pos + 0.5 * this.bps; const s = new Set();
+    for (const e of this.events) { if (e.t > hi) break; if (e.req && e.state === 'pending' && e.t >= lo) s.add(e.midi); }
+    return s;
+  }
+
   checkWait(t) {
     const group = this.events.filter((e) => e.req && e.state === 'pending' && Math.abs(e.t - t) < 0.02);
     if (!group.length) return;
-    const since = this.waitStart - 400;
+    const since = this.waitStart - 700; // chord keys rarely land together and the FFT window lags ~0.3 s
     const rhythm = this.settings.check === 'rhythm';
-    const ok = rhythm ? this.lastAny >= since : group.every((e) => (this.heard.get(e.midi) ?? 0) >= since);
+    const heardN = group.filter((e) => (this.heard.get(e.midi) ?? 0) >= since).length;
+    // big chords on a real piano: one quiet/masked key is forgiven once the player has clearly tried for 1.5 s
+    const ok = rhythm ? this.lastAny >= since : heardN === group.length || (group.length >= 4 && heardN >= group.length - 1 && performance.now() - this.waitStart > 1500);
     if (!ok) return;
     const lat = performance.now() - this.waitStart;
     const g = lat < 1500 ? 'perfect' : lat < 4000 ? 'good' : 'bad';

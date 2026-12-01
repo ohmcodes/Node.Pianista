@@ -90,6 +90,9 @@ Verified in a browser/automation: the player flow, wait/follow judging, hands sw
 - **Mutopia:** NOT identical over time — the catalogue grows, the first run is capped at 400 new pieces per adapter, and files carry an `addedAt` timestamp. The committed snapshot is the reference. Running `npm run harvest` on the committed tree is idempotent (existing files are skipped) and only adds new pieces.
 - Difficulty labels come from heuristics in code; re-running `harvest:reclassify` with changed thresholds relabels everything.
 
+## 6c. Recent mic/wake work (unverified on real hardware)
+- Wake lock (`ui/wake.js`) and chord-aware detection (`expectedNow` -> `mic.expectedFn` -> `detectNotes(opt.expected)`) are unit-tested with synthetic spectra only. Verify on a real tablet + acoustic piano; tune `prominence*0.6`, `minDb-8`, the +4 dB onset and the 1.5 s big-chord forgiveness if needed.
+
 ## 7. Backlog / ideas (not done)
 - **Verify on real devices:** tablet/phone mic (tune `Mic.sens`, `detect.js` thresholds `minDb`/`prominence`), APK on a phone/emulator, itch embed mic, Docker run, MIDI keyboard.
 - Google/itch OAuth: needs `GOOGLE_CLIENT_ID` / `ITCH_CLIENT_ID` in `.env`; itch-in-iframe and Electron/Capacitor sign-in flows are not designed (redirect URI is origin-based).

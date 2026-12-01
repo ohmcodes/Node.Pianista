@@ -76,3 +76,15 @@ test('liveIndex notices sheets another container adds to a shared volume', () =>
   assert.equal(JSON.parse(liveIndex(dir)).count, 3);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('expected octave in a chord is kept, a lone octave ghost is not', () => {
+  const db = spectrum([48, 60]); const i60 = Math.round(midiToFreq(60) / (48000 / 16384)); db[i60] = -52; // C4 is 12 dB under C3
+  assert.ok(!detectNotes(db, 48000, 16384, range).has(60), 'free detection treats it as a harmonic ghost');
+  assert.ok(detectNotes(db, 48000, 16384, range, { expected: new Set([48, 60]) }).has(60), 'expected octave is accepted');
+});
+test('a weak expected note is confirmed with a lower bar', () => {
+  const db = spectrum([60, 64, 67], 48000, 16384, -62); // quiet chord
+  const free = detectNotes(db, 48000, 16384, range, { minDb: -60, prominence: 22 });
+  const hint = detectNotes(db, 48000, 16384, range, { minDb: -60, prominence: 22, expected: new Set([60, 64, 67]) });
+  assert.ok(free.size < 3 && hint.size === 3, `free ${free.size}, hinted ${hint.size}`);
+});

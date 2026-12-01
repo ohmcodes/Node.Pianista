@@ -163,6 +163,7 @@ export async function renderPlayer(view, id, opts = {}) {
   };
   refreshDevices();
   navigator.mediaDevices?.addEventListener?.('devicechange', refreshDevices); // plug in a USB-C mic -> shows up
+  mic.expectedFn = () => player.expectedNow();
   mic.onNote = (m) => player.noteOn(m, 'mic');
   mic.onBeat = () => { if (S.check === 'rhythm') player.noteOn(null, 'mic'); };
   mic.onLevel = (v) => { $('lvl').style.width = Math.min(100, v * 600) + '%'; };
