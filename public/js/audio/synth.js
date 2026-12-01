@@ -62,22 +62,26 @@ export class Synth {
         osc('triangle', f, 1, t0 + dec + 0.1); osc('sine', f * 2, 0.4, t0 + dec + 0.1); return;
       }
       case 'epiano': {
-        lp.frequency.value = 4500; const dec = 2.2 + (rel > 1 ? 0.5 : 0);
-        env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.32 * vel, t0 + 0.004); env.gain.exponentialRampToValueAtTime(0.06 * vel, t0 + 0.4); env.gain.exponentialRampToValueAtTime(0.0008, t0 + dec);
-        osc('sine', f, 1, t0 + dec + 0.1); const tine = osc('sine', f * 7, 0.3, t0 + 0.5); tine.gain.setValueAtTime(0.3 * vel, t0); tine.gain.exponentialRampToValueAtTime(0.001, t0 + 0.4); return;
+        lp.frequency.value = 4500; const kd = Math.max(rel, 0.1), pk = 0.32 * vel, bl = Math.min(0.4, kd);
+        env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(pk, t0 + 0.004); env.gain.exponentialRampToValueAtTime(pk * 0.4, t0 + Math.max(bl, 0.01));
+        if (kd > bl) env.gain.exponentialRampToValueAtTime(Math.max(0.0008, pk * 0.4 * Math.exp(-(kd - bl) / 3.5)), t0 + kd);
+        env.gain.setTargetAtTime(0, t0 + kd, 0.1);
+        osc('sine', f, 1, t0 + kd + 1.2); const tine = osc('sine', f * 7, 0.3, t0 + 0.5); tine.gain.setValueAtTime(0.3 * vel, t0); tine.gain.exponentialRampToValueAtTime(0.001, t0 + 0.4); return;
       }
       default: { // acoustic piano: additive partials + hammer thump
         lp.frequency.value = Math.min(9000, 1500 + vel * 4000 + f);
-        const decay = Math.max(0.6, 3.2 - (midi - 36) * 0.04) * (0.6 + dur * 0.4);
-        const peak = 0.32 * vel;
+        const tau = Math.max(1.4, 5 - (midi - 36) * 0.05); // sustain time constant: bass rings longer than treble
+        const keyDown = Math.max(dur, 0.1), peak = 0.32 * vel, bloom = Math.min(0.25, keyDown);
         env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(peak, t0 + 0.004);
-        env.gain.exponentialRampToValueAtTime(peak * 0.35, t0 + 0.25);
-        env.gain.exponentialRampToValueAtTime(0.0008, t0 + decay);
+        env.gain.exponentialRampToValueAtTime(peak * 0.5, t0 + Math.max(bloom, 0.01));              // initial bloom
+        if (keyDown > bloom) env.gain.exponentialRampToValueAtTime(Math.max(0.0008, peak * 0.5 * Math.exp(-(keyDown - bloom) / tau)), t0 + keyDown); // held: slow decay
+        env.gain.setTargetAtTime(0, t0 + keyDown, midi < 48 ? 0.16 : 0.09);                         // key released: damper
+        const stopAt = t0 + keyDown + 1.2;
         for (const [k, g] of [[1, 1], [2, 0.5], [3, 0.28], [4, 0.18], [5, 0.1], [6, 0.06]]) {
           if (f * k > 12000) break;
           const o = ctx.createOscillator(); o.type = k === 1 ? 'triangle' : 'sine'; o.frequency.value = f * k * (1 + k * k * 0.00008);
-          const pg = ctx.createGain(); pg.gain.setValueAtTime(g, t0); pg.gain.exponentialRampToValueAtTime(0.001, t0 + decay / (0.8 + k * 0.5));
-          o.connect(pg).connect(env); o.start(t0); o.stop(t0 + decay + 0.1);
+          const pg = ctx.createGain(); pg.gain.setValueAtTime(g, t0); pg.gain.exponentialRampToValueAtTime(g * (k === 1 ? 0.6 : 0.08), t0 + (tau * 1.5) / (0.5 + k * 0.4)); // upper partials fade first, the fundamental barely moves
+          o.connect(pg).connect(env); o.start(t0); o.stop(stopAt);
         }
         const nb = ctx.createBuffer(1, 1024, ctx.sampleRate); const d = nb.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
@@ -92,7 +96,7 @@ export class Synth {
 Synth.prototype.hold = function hold(midi, vel = 0.85, instrument = 'piano') {
   this.init(); if (!this.offline && this.ctx.state !== 'running') this.ctx.resume();
   const g = this.ctx.createGain(); g.connect(this.out || this.master);
-  const prev = this.out; this.out = g; this.noteOn(midi, vel, instrument === 'piano' ? 4 : 120, 0, instrument); this.out = prev;
+  const prev = this.out; this.out = g; this.noteOn(midi, vel, 20, 0, instrument); this.out = prev;
   return { release: () => { const t = this.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, instrument === 'piano' ? 0.35 : 0.08); setTimeout(() => g.disconnect(), 2500); } };
 };
 
