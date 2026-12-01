@@ -82,6 +82,8 @@ Verified in a browser/automation: the player flow, wait/follow judging, hands sw
 - Cloudflare-protected sites (CPDL) cannot/should not be crawled; only adapters whose robots.txt/licence were verified are enabled (Mutopia, Open Hymnal).
 - VST plugins cannot run in a browser → SoundFonts are the supported way to change the sound.
 
+- **Deploy error "Cannot find package 'dotenv'"** = a container started without `npm ci --omit=dev` (the image bakes no npm). Every container needs the install step; the image ENTRYPOINT (`deploy/run-steps.sh`) now does it for web and harvester. If you override the entrypoint with your own script, run `npm ci --omit=dev` in each container before `node server.js` / `node scripts/harvest/worker.js`.
+
 ## 6b. Is re-running the scripts the same as the committed data?
 - **SoundFonts:** yes — fixed download URLs; `soundfonts.config.json` records each bank's SHA-256 and `fetch-soundfonts.js` / `check-assets.js` report "identical" or "upstream changed". (GeneralUser GS is fetched from the author's `main` branch, so it could change upstream; the two FreePats archives are version-dated and stable.)
 - **Hymns (Open Hymnal):** deterministic for the pinned 2026.11 edition files (cached); if the site retires those file names the adapter fails until the names in `openhymnal.js` are updated.

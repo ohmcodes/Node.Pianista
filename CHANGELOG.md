@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.3 — Entrypoint installs dependencies
+- Image ENTRYPOINT runs deploy/run-steps.sh (skips npm ci when node_modules is current) so every container, including the harvester, installs prod deps before starting; fixes "Cannot find package 'dotenv'" on deploy.
+
 ## 0.13.2 — Persistent volumes
 - Compose volumes (data/community/live/soundfonts), `HARVEST_OUT`, existence-based harvest dedupe, live `/sheets/index.json`, SoundFont checksums + `check-assets.js` (detects LFS pointer stubs), documented LFS removal.
 

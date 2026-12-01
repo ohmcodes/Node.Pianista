@@ -48,6 +48,7 @@ Once the `soundfonts` volume holds the real banks you no longer need LFS in git:
 3. A brand-new server then runs `node scripts/fetch-soundfonts.js` once (checksummed) instead of pulling LFS. Old commits still reference the LFS objects on GitHub; that is harmless.
 
 ## Docker: nothing is baked in
+> The image **ENTRYPOINT** is `deploy/run-steps.sh`: it runs `deploy/runtime-steps.txt` (`npm ci --omit=dev` unless node_modules is current, asset check) and then execs the container command, for BOTH the web and harvester containers. A container started with a different entrypoint and no `npm ci` fails with `Cannot find package 'dotenv'`.
 The image (`Dockerfile`) only holds Node + the source. Run the steps in `deploy/runtime-steps.txt` from your own startup script when the container starts: only `npm ci --omit=dev` is required (plus `git lfs pull` on the checkout), then `node server.js`; the optional harvester service runs `node scripts/harvest/worker.js`. Sheets, SoundFonts and harvest state ship in the source, so nothing is fetched at deploy time. `deploy/run-steps.sh` is a reference runner. Runtime needs only `dependencies` (adm-zip is one: the Open Hymnal adapter reads its zip).
 
 ## Server config
