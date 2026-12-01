@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.0 — Game
+- Challenge mode + daily challenge + leaderboards (scores API with plausibility caps), Listen (full demo playback), mute-my-key-sounds, colored accent circles, readable dropdowns.
+
 ## 0.5.0 — Compose + touch
 - Compose studio with MP3/WAV/MIDI export, instruments, recording; multi-touch/hold on-screen keyboard; Web MIDI input.
 

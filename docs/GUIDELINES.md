@@ -16,3 +16,6 @@
 - **Synth runs on live and offline contexts.** `Synth(ctx)` accepts an `OfflineAudioContext`, so MP3/WAV export renders the exact same instruments faster than real time, with no server. Scheduling is `scheduleTracks()` shared by preview and export. MP3 uses vendored lamejs (LGPL, `public/vendor/`), loaded lazily.
 - **Recording quantizes at capture time** to the roll's snap. Mic gives note-on/off via the detector (`onNote`/`onOff`); MIDI gives exact on/off. Count-in is silent afterwards so the mic does not hear playback.
 - **Touch input tracks pointer ids** (`Stage.fingers`) so each finger owns its key; `held` is ref-counted so two fingers on one key do not release early. Pointer capture failures are swallowed (synthetic/inactive pointers).
+- **Scores are validated, not trusted.** `routes/scores.js` rejects unknown sheets, impossible totals (per-note 100 x combo bonus x 1.5 speed cap) and judged-note counts above the sheet's size. A determined cheater can still forge a plausible score because the game runs client-side; real anti-cheat would need server replay of inputs.
+- **Daily challenge is deterministic** (UTC day index), so every client agrees without a server call.
+- **Demo (Listen) is a Player flag**, not a separate engine: same clock and renderer, all notes autoplay, input and judging are ignored, results are not recorded.

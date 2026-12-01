@@ -5,7 +5,7 @@ export class Player {
   constructor(synth) {
     this.synth = synth;
     this.settings = { speed: 1, mode: 'wait', hands: 'B', backing: true, check: 'pitch', lookahead: 4 };
-    this.sheet = null; this.events = [];
+    this.sheet = null; this.events = []; this.demo = false; // demo = whole sheet plays itself, no judging
     this.onGrade = () => {}; this.onFinish = () => {}; this.onKey = () => {};
     this.reset();
   }
@@ -46,8 +46,9 @@ export class Player {
   update(dt) {
     if (!this.running || !this.sheet) return;
     const adv = dt * this.bps;
-    const wait = this.settings.mode === 'wait';
-    if (wait) {
+    const wait = this.settings.mode === 'wait' && !this.demo;
+    if (this.demo) { this.pos += adv; this.autoplay(); }
+    else if (wait) {
       const next = this.events.find((e) => e.req && e.state === 'pending');
       if (next && this.pos + adv >= next.t) {
         this.pos = next.t;
@@ -70,9 +71,9 @@ export class Player {
     for (const e of this.events) {
       if (e.t > this.pos) break;
       if (e.state !== 'pending') continue;
-      if (!e.req) {
+      if (!e.req || this.demo) {
         e.state = 'auto';
-        if (this.settings.backing) this.synth?.noteOn(e.midi, 0.6, e.d / this.bps);
+        if (this.settings.backing || this.demo) this.synth?.noteOn(e.midi, this.demo ? 0.8 : 0.6, e.d / this.bps);
         this.onKey(e.midi, 'auto');
       }
     }
@@ -89,7 +90,7 @@ export class Player {
 
   /** Input from mic / screen keys / MIDI. midi may be null for rhythm-only onsets. */
   noteOn(midi, source = 'mic') {
-    if (!this.sheet) return;
+    if (!this.sheet || this.demo) return;
     const now = performance.now();
     if (midi != null) { this.heard.set(midi, now); if (source !== 'mic' && source !== 'held') this.synth?.noteOn(midi, 0.8, 1); this.onKey(midi, source); }
     this.lastAny = now;

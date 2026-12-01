@@ -19,6 +19,9 @@ export function getDb() {
     CREATE TABLE IF NOT EXISTS progress (user_id INTEGER NOT NULL, sheet_id TEXT NOT NULL, best INTEGER NOT NULL DEFAULT 0, stars INTEGER NOT NULL DEFAULT 0, acc REAL NOT NULL DEFAULT 0, plays INTEGER NOT NULL DEFAULT 0, last_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, sheet_id));
     CREATE TABLE IF NOT EXISTS ratings (user_id INTEGER NOT NULL, sheet_id TEXT NOT NULL, stars INTEGER NOT NULL, PRIMARY KEY(user_id, sheet_id));
     CREATE TABLE IF NOT EXISTS comments (id INTEGER PRIMARY KEY, sheet_id TEXT NOT NULL, user_id INTEGER NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS scores (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, sheet_id TEXT NOT NULL, score INTEGER NOT NULL, acc REAL NOT NULL, stars INTEGER NOT NULL, combo INTEGER NOT NULL, speed REAL NOT NULL, perfect INTEGER NOT NULL, good INTEGER NOT NULL, bad INTEGER NOT NULL, missed INTEGER NOT NULL, created INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS scores_sheet ON scores(sheet_id, score DESC);
+    CREATE INDEX IF NOT EXISTS scores_user ON scores(user_id);
     CREATE INDEX IF NOT EXISTS comments_sheet ON comments(sheet_id, created);
   `);
   return db;

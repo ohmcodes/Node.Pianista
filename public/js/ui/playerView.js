@@ -8,16 +8,17 @@ import { loadIndex, allItems, loadSheet, esc } from './library.js';
 
 const synth = new Synth(); // shared across lessons so the AudioContext is created once
 
-export async function renderPlayer(view, id) {
+export async function renderPlayer(view, id, opts = {}) {
   const idx = await loadIndex();
   const meta = (await allItems()).find((s) => s.id === id);
   if (!meta) { view.innerHTML = '<p>Sheet not found. <a href="#/">Back to library</a></p>'; return null; }
   const sheet = await loadSheet(meta);
-  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, vfx: true, bg: true, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', ...store.get().settings };
+  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, muteKeys: false, vfx: true, bg: true, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', ...store.get().settings };
 
+  if (opts.game) Object.assign(S, { mode: 'follow', hands: 'B', check: 'pitch' }); // challenge rules are fixed
   view.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
-      <div><a href="#/">← Library</a> &nbsp; <b>${esc(sheet.title)}</b> <span class="muted">${esc(sheet.composer)} · ${esc(sheet.level)} · ${sheet.hands.join('+')}</span></div>
+      <div><a href="${opts.game ? '#/game' : '#/'}">← ${opts.game ? 'Game' : 'Library'}</a>${opts.game ? ' <span class="chip lv">Challenge</span>' : ` <a class="chip" href="#/game/${encodeURIComponent(id)}">Play as challenge</a>`} &nbsp; <b>${esc(sheet.title)}</b> <span class="muted">${esc(sheet.composer)} · ${esc(sheet.level)} · ${sheet.hands.join('+')}</span></div>
       <small class="muted">${esc(sheet.license)}</small></div>
     <div class="player" id="pl">
       <div class="stagewrap" id="sw"><canvas id="cv"></canvas>
@@ -25,13 +26,14 @@ export async function renderPlayer(view, id) {
         <div class="fab"><button id="pp" title="Start / pause">▶</button><button id="tp" title="Show / hide panel">☰</button><button id="fs" title="Full screen">⛶</button></div>
         <div class="overlay" id="ov"><div class="box" id="ovb"></div></div></div>
       <div class="panel">
-        <div class="row"><button class="primary" id="go">Start</button><button id="rs">Restart</button></div>
+        <div class="row"><button class="primary" id="go">Start</button><button id="rs">Restart</button><button id="listen" title="Play the whole sheet by itself, no stopping">▶ Listen</button></div>
         <label>Mode <select id="mode"><option value="wait">Wait for me</option><option value="follow">Play along</option></select></label>
         <label>Hands <select id="hands"><option value="B">Both</option><option value="R">Right (voice)</option><option value="L">Left (chords)</option></select></label>
         <label>Check <select id="check"><option value="pitch">Pitch</option><option value="rhythm">Rhythm only</option></select></label>
         <label>Notes <select id="labels"><option value="letters">Letters</option><option value="solfege">Do Re Mi</option><option value="off">Off</option></select></label>
         <label>Speed <input id="speed" type="range" min="0.4" max="1.5" step="0.05"><b id="sv"></b></label>
         <label>Backing sound <input id="backing" type="checkbox"></label>
+        <label title="Hear only your own piano: the app stops sounding the keys you press">Mute my key sounds <input id="muteKeys" type="checkbox"></label>
         <label>Hit effects <input id="vfx" type="checkbox"></label>
         <label>Moving background <input id="bg" type="checkbox"></label>
         <label>Right color <input id="cR" type="color"></label>
@@ -76,7 +78,8 @@ export async function renderPlayer(view, id) {
     el.oninput = el.onchange = () => { S[key] = type === 'checked' ? el.checked : (el.type === 'range' ? +el.value : el.value); store.setSetting(key, S[key]); apply(); };
   };
   bind('mode', 'mode'); bind('hands', 'hands'); bind('check', 'check'); bind('labels', 'labels'); bind('speed', 'speed');
-  bind('backing', 'backing', 'checked'); bind('vfx', 'vfx', 'checked'); bind('bg', 'bg', 'checked'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('sens', 'sens');
+  bind('backing', 'backing', 'checked'); bind('muteKeys', 'muteKeys', 'checked'); bind('vfx', 'vfx', 'checked'); bind('bg', 'bg', 'checked'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('sens', 'sens');
+  if (opts.game) ['mode', 'hands', 'check'].forEach((k) => { $(k).disabled = true; });
   apply();
   mic.setRange(stage.lo, stage.hi);
 
@@ -95,17 +98,19 @@ export async function renderPlayer(view, id) {
   };
   player.onKey = (m, src) => stage.press(m, src === 'auto' ? 'L' : 'R');
   player.onFinish = (p) => {
-    const r = { score: p.stats.score, stars: p.stars, acc: p.accuracy }; store.record(sheet.id, r);
+    if (p.demo) { endDemo(); setGo('Start'); ov('<h2>That was the whole piece</h2><p class="muted">Now try it yourself.</p><button class="primary" id="again">Practice</button>'); $('again').onclick = () => { ov(''); player.restart(); setGo('Pause'); }; return; }
+    const r = { score: opts.game ? Math.round(p.stats.score * S.speed) : p.stats.score, stars: p.stars, acc: p.accuracy }; store.record(sheet.id, r);
     const s = p.stats;
     ov(`<h2>${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</h2><p>Score <b>${s.score}</b> · Accuracy ${(r.acc * 100) | 0}%</p>
       <p><span style="color:${GRADE_COLORS.perfect}">Perfect ${s.perfect}</span> · <span style="color:${GRADE_COLORS.good}">Good ${s.good}</span> · <span style="color:${GRADE_COLORS.bad}">Bad ${s.bad}</span> · <span style="color:${GRADE_COLORS.missed}">Missed ${s.missed}</span></p>
-      <button class="primary" id="again">Play again</button>`);
+      <div id="lb" class="muted" style="margin:8px 0"></div><button class="primary" id="again">Play again</button>`);
+    if (opts.game) submitGame(sheet.id, p, r, S.speed, $('lb'));
     $('again').onclick = () => { ov(''); player.restart(); setGo('Pause'); };
     setGo('Start');
   };
   // Touch / MIDI keyboard: multi-touch chords, notes sound while held (tablet-as-piano).
   const holds = new Map();
-  const keyDown = (m) => { holds.get(m)?.release(); holds.set(m, synth.hold(m)); player.noteOn(m, 'held'); };
+  const keyDown = (m) => { holds.get(m)?.release(); if (S.muteKeys) holds.delete(m); else holds.set(m, synth.hold(m)); player.noteOn(m, 'held'); };
   const keyUp = (m) => { holds.get(m)?.release(); holds.delete(m); };
   stage.onPress = keyDown; stage.onRelease = keyUp;
   let midiIn = null;
@@ -115,9 +120,15 @@ export async function renderPlayer(view, id) {
   }).catch(() => {});
 
   $('go').onclick = () => {
+    if (player.demo) endDemo();
     if (player.running) { player.pause(); setGo('Resume'); } else { ov(''); player.start(); setGo('Pause'); }
   };
-  $('rs').onclick = () => { ov(''); player.restart(); setGo('Pause'); };
+  const endDemo = () => { player.demo = false; $('listen').textContent = '▶ Listen'; };
+  $('listen').onclick = () => {
+    if (player.demo) { player.pause(); endDemo(); setGo('Start'); return; }
+    ov(''); player.demo = true; player.restart(); $('listen').textContent = '■ Stop listening'; setGo('Pause');
+  };
+  $('rs').onclick = () => { endDemo(); ov(''); player.restart(); setGo('Pause'); };
 
   // microphone
   const refreshDevices = async () => {
@@ -133,7 +144,7 @@ export async function renderPlayer(view, id) {
     try {
       await mic.start($('dev').value || undefined);
       $('mic').textContent = 'Disable microphone'; $('micmsg').textContent = 'Listening… play your piano.';
-      if (S.backing) { S.backing = false; $('backing').checked = false; apply(); $('micmsg').textContent += ' (backing sound turned off to avoid feedback)'; }
+      if (S.backing || !S.muteKeys) { S.backing = false; S.muteKeys = true; $('backing').checked = false; $('muteKeys').checked = true; apply(); $('micmsg').textContent += ' (app sound muted so you only hear your piano; undo with "Mute my key sounds" / "Backing sound")'; }
       refreshDevices();
     } catch (e) { $('micmsg').textContent = 'Mic error: ' + e.message; }
   };
@@ -161,4 +172,19 @@ export async function renderPlayer(view, id) {
   window.__pianista = { player, stage, mic, synth }; // debugging / tests
 
   return () => { cancelAnimationFrame(raf); mic.stop(); player.pause(); document.removeEventListener('fullscreenchange', onFs); holds.forEach((h) => h.release()); midiIn?.inputs.forEach((i) => { i.onmidimessage = null; }); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+}
+
+/** Submit a challenge score (signed-in users) and show the sheet leaderboard under the result. */
+async function submitGame(sheetId, p, r, speed, el) {
+  const s = p.stats; let line = '';
+  if (auth.user) {
+    try {
+      const res = await api('/scores', { method: 'POST', body: { sheetId, score: r.score, acc: r.acc, stars: r.stars, combo: s.maxCombo, speed, perfect: s.perfect, good: s.good, bad: s.bad, missed: s.missed } });
+      line = `Your best is rank <b>#${res.rank}</b>. `;
+    } catch (e) { line = esc(e.message) + '. '; }
+  } else line = 'Sign in (top right) to put your score on the leaderboard. ';
+  try {
+    const { rows } = await api(`/leaderboard/sheet/${encodeURIComponent(sheetId)}`);
+    el.innerHTML = line + (rows.length ? '<br><small>' + rows.slice(0, 5).map((x, i) => `${i + 1}. ${esc(x.name)} — ${x.score}`).join('<br>') + '</small>' : '');
+  } catch { el.innerHTML = line; }
 }

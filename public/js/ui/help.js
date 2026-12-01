@@ -22,6 +22,8 @@ export function renderHelp(view) {
     <li>Select a note to type a <b>lyric</b>. Lyrics show on the falling notes and in print.</li>
     <li><b>Print / PDF</b> makes an engraved staff sheet; choose "Save as PDF" in the print dialog.</li>
     <li><b>Share to community</b> (sign in first) publishes it for everyone; pick a license and confirm you have the right to share it.</li></ul>
+  <h2>Game &amp; leaderboards</h2><ul><li>Open <b>Game</b> for the daily challenge and quick picks, or press <b>Play as challenge</b> on any sheet. Challenges play along in real time; Perfect/Good/Bad/Missed, combos and speed set your score. Sign in to appear on the leaderboards.</li></ul>
+  <h2>Listen &amp; mute</h2><ul><li><b>▶ Listen</b> plays the whole sheet by itself so you can hear it first.</li><li><b>Mute my key sounds</b> stops the app from sounding the keys you press, so you only hear your real piano (turned on automatically when the microphone starts).</li></ul>
   <h2>Compose &amp; export</h2><ul><li><b>Compose</b>: add tracks, pick an instrument per track, click the grid to add notes. <b>Record</b> captures your playing (mic or MIDI keyboard) into the selected track. Export <b>MP3 / WAV / MIDI</b>, or <b>Make lesson</b> to practice and share it.</li></ul>
   <h2>Playing on a tablet screen</h2><ul><li>Tap several keys at once for chords, hold a key to sustain it, slide a finger to glide. A USB / Bluetooth MIDI keyboard works too (Chrome/Edge).</li></ul>
   <h2>Full screen</h2><ul><li>Use the ⛶ button on the stage; ☰ hides or shows the settings panel.</li></ul>

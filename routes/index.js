@@ -3,6 +3,7 @@ import { harvestStatus } from '../functions/harvestStatus.js';
 import { authRouter } from './auth.js';
 import { socialRouter } from './social.js';
 import { communityRouter } from './community.js';
+import { scoresRouter } from './scores.js';
 
 export function registerRoutes(app) {
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
@@ -10,5 +11,6 @@ export function registerRoutes(app) {
   app.get('/api/harvest/status', (_req, res) => res.json(harvestStatus()));
   app.use('/api/auth', authRouter);
   app.use('/api/community', communityRouter);
+  app.use('/api', scoresRouter);
   app.use('/api', socialRouter);
 }

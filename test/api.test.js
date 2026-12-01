@@ -52,3 +52,19 @@ test('community publish validates, owns and indexes sheets', async () => {
   assert.equal((await call(`/api/community/sheets/${ok.id}`, 'DELETE', null, b.token)).status, 403);
   assert.equal((await call(`/api/community/sheets/${ok.id}`, 'DELETE', null, a.token)).status, 200);
 });
+
+test('scores + leaderboards', async () => {
+  const { json: a } = await call('/api/auth/dev', 'POST', { name: 'eve' });
+  const { json: b } = await call('/api/auth/dev', 'POST', { name: 'fay' });
+  const ok = { sheetId: 'ode-to-joy', score: 1500, acc: 0.9, stars: 4, combo: 20, speed: 1, perfect: 20, good: 5, bad: 1, missed: 2 };
+  assert.equal((await call('/api/scores', 'POST', ok)).status, 401);
+  assert.equal((await call('/api/scores', 'POST', { ...ok, sheetId: 'nope' }, a.token)).status, 400);
+  assert.equal((await call('/api/scores', 'POST', { ...ok, score: 9999999 }, a.token)).status, 400);
+  assert.equal((await call('/api/scores', 'POST', { ...ok, perfect: 9999 }, a.token)).status, 400);
+  assert.equal((await call('/api/scores', 'POST', ok, a.token)).json.rank, 1);
+  assert.equal((await call('/api/scores', 'POST', { ...ok, score: 2000 }, b.token)).json.rank, 1);
+  assert.equal((await call('/api/scores', 'POST', { ...ok, score: 800 }, a.token)).json.rank, 2); // your best (1500) is still rank 2
+  const lb = (await call('/api/leaderboard/sheet/ode-to-joy')).json.rows;
+  assert.deepEqual(lb.map((r) => [r.name, r.score]), [['fay', 2000], ['eve', 1500]]);
+  assert.equal((await call('/api/leaderboard/global')).json.rows[0].name, 'fay');
+});

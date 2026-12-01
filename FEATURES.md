@@ -19,6 +19,10 @@
 - LAN HTTPS (self-signed) so tablets/phones can use the microphone: https://<pc-ip>:3020
 - Compose studio (#/compose): multi-track piano roll, 7 built-in instruments per track, volume/mute/solo, record from mic or MIDI keyboard with count-in, export **MP3 / WAV / MIDI**, "Make lesson" to turn tracks into a right/left-hand practice sheet
 - Tablet-as-piano: multi-touch chords, held notes that sustain, finger glide across keys; USB/Bluetooth MIDI keyboard input (Web MIDI)
+- Game: challenge mode (play-along with fixed rules, speed multiplier), daily challenge, quick picks, per-sheet and global leaderboards (server, signed-in)
+- Listen button: the whole sheet plays itself without stopping (both hands) as a demo
+- "Mute my key sounds": hear only your own piano (auto-enabled with the mic)
+- Accent color picker as colored circles
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 
