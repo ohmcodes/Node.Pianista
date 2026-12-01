@@ -19,13 +19,19 @@ function startVideo() {
 }
 function stopVideo() { vid?.remove(); vid = null; }
 
+// Chrome/Firefox on iPad/iPhone are Safari's engine (WKWebView): navigator.wakeLock is missing or does not hold there, so on iOS
+// the video runs ALWAYS (alongside the lock when it exists). iPadOS 13+ reports itself as a Mac, hence the touch-points test.
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 async function acquire() {
   if (!wanted || document.visibilityState !== 'visible') return;
+  if (IOS) { if (!vid) startVideo(); else if (vid.paused) vid.play().catch(() => {}); }
   if (navigator.wakeLock) {
     if (lock) return;
     try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); return; }
     catch { lock = null; /* denied: fall through to the video trick */ }
   }
+  if (IOS) return;
   if (!vid) startVideo(); else if (vid.paused) vid.play().catch(() => {});
 }
 
@@ -37,5 +43,5 @@ export function keepAwake(on = true) {
 export function initWakeLock() {
   keepAwake(true);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acquire(); });
-  ['pointerdown', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, acquire, { passive: true }));
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, acquire, { passive: true }));
 }

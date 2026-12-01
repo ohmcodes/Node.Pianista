@@ -8,7 +8,7 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) =>
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname.includes('/soundfonts/')) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname.includes('/soundfonts/') || url.pathname.endsWith('.mp4')) return;
   e.respondWith(fetch(e.request).then((res) => {
     if (res.ok && res.status === 200) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
     return res;
