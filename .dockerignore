@@ -3,9 +3,8 @@ dist
 android
 media-out
 build
-data
-public/soundfonts
-public/sheets/harvested
+data/*
+!data/harvest-state.json
 public/sheets/community
 public/sheets/index.json
 .git

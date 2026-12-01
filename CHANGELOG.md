@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.1 — Committed assets
+- Harvested sheets, SoundFonts (Git LFS) and harvest state are tracked in git; runtime steps reduced to `npm ci`; build-all rebuilds the index itself.
+
 ## 0.13.0 — Hymns, recording, deploy
 - Open Hymnal adapter (322 public-domain hymns/carols; stanza detection, 88 bpm, difficulty by speed/range), genre chips, worship/easter genres; shared Recorder (mic or keyboard) in Create + Compose; lean Dockerfile + deploy/runtime-steps.txt.
 

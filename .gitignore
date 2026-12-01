@@ -158,14 +158,14 @@ vite.config.ts.timestamp-*
 
 # Pianista
 !.env.example
-public/sheets/harvested/
 public/sheets/index.json
-data/
+# runtime data stays private (db, certs, logs, caches) - except the harvest state that matches the committed sheets
+data/*
+!data/harvest-state.json
 android/local.properties
 dist/
 media-out/
 public/sheets/community/
-public/soundfonts/
 dist/
 android/
 build/

@@ -1,6 +1,6 @@
-# Lean image: only the Node runtime + source. Nothing is installed or downloaded at build time.
-# npm packages, sheet compilation, SoundFont download and the first harvest are run at container START by your own
-# startup script - the ordered list is in deploy/runtime-steps.txt (deploy/run-steps.sh is a reference runner).
+# Lean image: only the Node runtime + source (sheets and SoundFonts are committed, so they are already in the source).
+# npm packages are NOT installed at build time: your startup script runs the steps in deploy/runtime-steps.txt.
+# Make sure the checkout used for the build has the Git LFS files ("git lfs pull") or the SoundFont banks will be missing.
 FROM node:24-alpine
 WORKDIR /app
 COPY . .

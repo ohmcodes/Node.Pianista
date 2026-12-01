@@ -40,7 +40,7 @@
 - Media automation: `npm run media` regenerates screenshots, demo video + GIF, itch.io cover/banner/page text and the README gallery from the live app
 - **Holiday and worship music**: ~320 public-domain hymns and carols from the Open Hymnal Project (Silent Night, Joy to the World, O Come All Ye Faithful, The First Noel, Away in a Manger, Amazing Grace, Holy Holy Holy, It Is Well…) imported as 4-part lessons (first stanza only), with Christmas / Worship / Easter quick filters
 - Create and Compose recording in two modes: **real piano (microphone)** or **keyboard (PC keys / MIDI)**, 4-beat count-in, quantized to the snap
-- Lean Docker image: npm install, SoundFonts and harvests run at container start from `deploy/runtime-steps.txt`
+- Lean Docker image: only `npm ci` runs at container start (`deploy/runtime-steps.txt`); ~770 sheets, SoundFonts (Git LFS) and harvest state are committed, so no fresh harvest/download is needed
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 

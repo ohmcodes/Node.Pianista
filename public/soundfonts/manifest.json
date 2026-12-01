@@ -1,0 +1,37 @@
+{
+ "banks": [
+  {
+   "id": "ydp-grand",
+   "name": "Yamaha Disklavier Pro grand piano",
+   "kind": "piano",
+   "program": 0,
+   "file": "ydp-grand.sf2",
+   "size": 118398836,
+   "license": "CC-BY 3.0",
+   "attribution": "Samples recorded by Zenph Studios / Dr. Mikhail Krishtal for OLPC; packaged by the FreePats project",
+   "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html"
+  },
+  {
+   "id": "upright-kw",
+   "name": "Kawai upright piano (KW)",
+   "kind": "piano",
+   "program": 0,
+   "file": "upright-kw.sf2",
+   "size": 57377848,
+   "license": "CC0 1.0",
+   "attribution": "Recorded by Gonzalo and Roberto (FreePats project)",
+   "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html"
+  },
+  {
+   "id": "generaluser-gs",
+   "name": "GeneralUser GS (128 General MIDI instruments)",
+   "kind": "gm",
+   "program": 0,
+   "file": "generaluser-gs.sf2",
+   "size": 32319396,
+   "license": "GeneralUser GS License v2.0 (free use and redistribution)",
+   "attribution": "S. Christian Collins",
+   "source": "https://schristiancollins.com/generaluser.php"
+  }
+ ]
+}
