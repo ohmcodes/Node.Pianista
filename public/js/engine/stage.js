@@ -7,7 +7,7 @@ export const GRADE_COLORS = { perfect: '#22d3ee', good: '#4ade80', bad: '#fbbf24
 export class Stage {
   constructor(canvas, player) {
     this.c = canvas; this.g = canvas.getContext('2d'); this.p = player;
-    this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', vfx: true };
+    this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', vfx: true, bg: true };
     this.pressed = new Map(); this.parts = []; this.pops = [];
     this.lo = 48; this.hi = 83;
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
@@ -46,6 +46,35 @@ export class Stage {
     this.hitY = this.H - this.kh;
   }
 
+  /** Moving background: drifting aurora glows + parallax stars. Speed follows tempo, brightness pulses on hits. */
+  drawBackground(g, dt, css) {
+    const bgS = this.bgState || (this.bgState = {
+      t: 0, pulse: 0,
+      stars: Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: 0.2 + Math.random() * 0.8, tw: Math.random() * 6 })),
+    });
+    const light = document.documentElement.dataset.theme === 'light';
+    const accent = css.getPropertyValue('--accent').trim() || '#22d3ee';
+    const speed = (this.p.running && !this.p.waiting ? this.p.bps : 0.25) * 0.012 + 0.004;
+    bgS.t += dt; bgS.pulse = Math.max(0, bgS.pulse - dt * 1.6);
+    if (this.hitPulse) { bgS.pulse = 1; this.hitPulse = 0; }
+    const H = this.hitY, W = this.W, a = (light ? 0.16 : 0.2) + bgS.pulse * 0.18;
+    const blobs = [[accent, 0.25, 0.3, 0.9], [this.opts.colorR, 0.7, 0.5, 1.3], [this.opts.colorL, 0.5, 0.8, 1.7]];
+    blobs.forEach(([col, bx, by, sp], i) => {
+      const cx = W * (bx + 0.22 * Math.sin(bgS.t * 0.17 * sp + i * 2)), cy = H * (by + 0.2 * Math.cos(bgS.t * 0.13 * sp + i));
+      const r = Math.max(W, H) * (0.45 + 0.06 * Math.sin(bgS.t * 0.5 + i));
+      const rg = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      rg.addColorStop(0, col + '55'); rg.addColorStop(1, col + '00');
+      g.globalAlpha = a * 2.2; g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    });
+    g.fillStyle = light ? '#1e3a8a' : '#ffffff';
+    for (const s of bgS.stars) {
+      s.y += speed * s.z * dt * 60; if (s.y > 1) { s.y = 0; s.x = Math.random(); }
+      g.globalAlpha = (0.15 + 0.5 * Math.abs(Math.sin(bgS.t * 1.5 + s.tw))) * s.z * (0.6 + bgS.pulse);
+      const sz = 0.8 + s.z * 1.8; g.fillRect(s.x * W, s.y * H, sz, sz * (1 + speed * 60));
+    }
+    g.globalAlpha = 1;
+  }
+
   label(m) { return this.opts.labels === 'solfege' ? SOLFEGE[m % 12] : NAMES[m % 12]; }
   color(hand) { return hand === 'L' ? this.opts.colorL : this.opts.colorR; }
 
@@ -61,6 +90,7 @@ export class Stage {
   press(midi, hand) { this.pressed.set(midi, { until: performance.now() + 260, hand }); }
 
   burst(midi, color) {
+    this.hitPulse = 1;
     if (!this.opts.vfx || !this.x.has(midi)) return;
     const cx = this.x.get(midi) + this.w.get(midi) / 2;
     for (let i = 0; i < 18; i++) {
@@ -79,6 +109,7 @@ export class Stage {
     const bg = css.getPropertyValue('--stage').trim() || '#0b1020';
     const grad = g.createLinearGradient(0, 0, 0, this.hitY); grad.addColorStop(0, bg); grad.addColorStop(1, css.getPropertyValue('--stage2').trim() || '#121a33');
     g.fillStyle = grad; g.fillRect(0, 0, this.W, this.hitY);
+    if (this.opts.bg) this.drawBackground(g, dt, css);
     // lane lines on each C and F
     g.strokeStyle = 'rgba(128,150,200,.12)'; g.lineWidth = 1;
     for (let m = this.lo; m <= this.hi; m++) if (m % 12 === 0 || m % 12 === 5) { const x = this.x.get(m); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, this.hitY); g.stroke(); }

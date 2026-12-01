@@ -23,6 +23,7 @@ export async function renderLibrary(view) {
       <select id="g"><option value="">All genres</option>${genres.map((g) => `<option>${esc(g)}</option>`).join('')}</select>
       <select id="l"><option value="">All levels</option>${LEVELS.map((l) => `<option>${l}</option>`).join('')}</select>
       <select id="h"><option value="">Any hands</option><option value="R">Right hand</option><option value="L">Left hand</option></select>
+      <select id="n"><option value="">Any date</option><option value="1">Added today</option><option value="7">Added this week</option></select>
     </div>
     <div id="hv" class="muted" style="font-size:12px;margin-bottom:10px"></div>
     <div class="grid" id="grid"></div>
@@ -30,21 +31,22 @@ export async function renderLibrary(view) {
   const $ = (id) => view.querySelector('#' + id);
   let shown = PAGE, list = [];
   const draw = () => {
-    const q = $('q').value.toLowerCase(), g = $('g').value, l = $('l').value, h = $('h').value;
-    list = idx.items.filter((s) => (!g || s.genre === g) && (!l || s.level === l) && (!h || s.hands.includes(h)) &&
+    const q = $('q').value.toLowerCase(), g = $('g').value, l = $('l').value, h = $('h').value, n = +$('n').value;
+    const fresh = (s, days) => s.addedAt && Date.now() - Date.parse(s.addedAt) < days * 864e5;
+    list = idx.items.filter((s) => (!g || s.genre === g) && (!l || s.level === l) && (!h || s.hands.includes(h)) && (!n || fresh(s, n)) &&
       (!q || `${s.title} ${s.composer} ${s.genre}`.toLowerCase().includes(q)));
     const st = store.get();
     $('grid').innerHTML = list.slice(0, shown).map((s) => {
       const p = st.progress[s.id]; const my = st.ratings[s.id] || 0;
       return `<div class="card" data-id="${esc(s.id)}">
-        <h3>${esc(s.title)}</h3><small>${esc(s.composer)}</small>
+        <h3>${esc(s.title)} ${fresh(s, 2) ? '<span class="chip lv">New</span>' : ''}</h3><small>${esc(s.composer)}</small>
         <div><span class="chip lv">${esc(s.level)}</span><span class="chip">${esc(s.genre)}</span><span class="chip">${s.hands.join('+')}</span></div>
         <div class="stars" data-id="${esc(s.id)}" title="Your rating">${starsHtml(my)}</div>
         <small>${p ? `Best ${p.best} · ${'★'.repeat(p.stars)} · ${p.plays}×` : 'Not played yet'} · ${esc(s.license)}</small></div>`;
     }).join('') || '<p class="muted">No sheets match.</p>';
     $('more').style.display = list.length > shown ? '' : 'none';
   };
-  ['q', 'g', 'l', 'h'].forEach((id) => { $(id).oninput = () => { shown = PAGE; draw(); }; });
+  ['q', 'g', 'l', 'h', 'n'].forEach((id) => { $(id).oninput = () => { shown = PAGE; draw(); }; });
   $('more').onclick = () => { shown += PAGE; draw(); };
   $('grid').onclick = (e) => {
     const star = e.target.closest('.stars span');

@@ -3,7 +3,7 @@
 //   { id, license, async list(state) -> [{sourceId, url, meta}], async fetch(item) -> lessonJSON|null }
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { rebuildIndex } from '../../functions/notation.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -25,18 +25,22 @@ export async function runHarvest() {
 
   const files = fs.existsSync(adaptersDir) ? fs.readdirSync(adaptersDir).filter((f) => f.endsWith('.js')) : [];
   for (const f of files) {
-    const adapter = (await import(path.join(adaptersDir, f).replace(/\\/g, '/').replace(/^([A-Za-z]):/, 'file:///$1:'))).default;
+    const adapter = (await import(pathToFileURL(path.join(adaptersDir, f)).href)).default;
     const s = (log.sources[adapter.id] = { added: 0, skipped: 0, failed: 0 });
+    const maxPerRun = Number(process.env.HARVEST_MAX_PER_RUN) || 400; // resumable: the next run continues
     try {
       for (const item of await adapter.list(state)) {
         const key = `${adapter.id}:${item.sourceId}`;
         if (state.seen[key]) { s.skipped++; log.skipped++; continue; }
+        if (s.added >= maxPerRun) break;
         try {
           const lesson = await adapter.fetch(item);
-          if (!lesson || !lesson.license) { s.failed++; log.failed++; continue; }
+          // unusable files (too short/long) are remembered as rejected so we do not refetch them daily
+          if (!lesson || !lesson.license) { state.seen[key] = -1; s.failed++; log.failed++; continue; }
           writeJson(path.join(outDir, `${adapter.id}-${item.sourceId}.json`), lesson);
           state.seen[key] = Date.now(); s.added++; log.added++;
-        } catch { s.failed++; log.failed++; }
+          if (s.added % 10 === 0) { writeJson(statePath, state); writeJson(logPath, log); rebuildIndex(sheetsDir); }
+        } catch (e) { s.failed++; log.failed++; s.lastError = String(e.message || e); }
         await new Promise((r) => setTimeout(r, adapter.delayMs ?? 1000)); // polite rate limit
       }
     } catch (e) { s.error = String(e.message || e); }

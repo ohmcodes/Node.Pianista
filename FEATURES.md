@@ -8,9 +8,10 @@
 - Toggles: letters / Do-Re-Mi / off, speed, key colors, hit effects
 - Built-in acoustic piano synth
 - Library: 15 starter sheets (public domain / original), search, genre/level/hands filters, personal star ratings, local progress
+- Moving background (drifting aurora glows + parallax stars, pulses on hits; toggleable)
 - Dark/light theme with accent color dropdown
 - Help page, footer with GitHub + donation links
-- Daily incremental sheet harvester skeleton (no source adapters enabled yet)
+- Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 
 ## Planned (see plan)
 Harvester adapters (>=100 free sheets), accounts (Google/itch/guest) + community sharing/comments, sheet editor + print/PDF, multi-track composer with MP3 export, mini-game + leaderboard, MIDI/MusicXML/audio import, SoundFont library, Electron/APK/itch builds, media automation.

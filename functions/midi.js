@@ -1,0 +1,95 @@
+// Minimal Standard MIDI File reader + conversion to Node.Pianista lesson JSON. No dependencies.
+// Shared by the harvester and (later) the in-app MIDI import.
+
+export function parseMidi(buf) {
+  const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  const dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
+  let p = 0;
+  const tag = () => { const s = String.fromCharCode(u[p], u[p + 1], u[p + 2], u[p + 3]); p += 4; return s; };
+  if (tag() !== 'MThd') throw new Error('Not a MIDI file');
+  const hlen = dv.getUint32(p); p += 4;
+  const ntrks = dv.getUint16(p + 2); const division = dv.getUint16(p + 4); p += hlen;
+  if (division & 0x8000) throw new Error('SMPTE timing unsupported');
+  const tempos = []; const tracks = [];
+  for (let t = 0; t < ntrks && p < u.length; t++) {
+    if (tag() !== 'MTrk') break;
+    const len = dv.getUint32(p); p += 4; const end = p + len;
+    let tick = 0, run = 0; const on = new Map(); const notes = []; let name = '';
+    const vlq = () => { let v = 0, b; do { b = u[p++]; v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
+    while (p < end) {
+      tick += vlq();
+      let st = u[p];
+      if (st & 0x80) { p++; if (st < 0xf0) run = st; } else st = run;
+      if (st === 0xff) {
+        const type = u[p++]; const l = vlq();
+        if (type === 0x51 && l === 3) tempos.push({ tick, uspq: (u[p] << 16) | (u[p + 1] << 8) | u[p + 2] });
+        if (type === 0x03) name = String.fromCharCode(...u.subarray(p, p + l));
+        p += l;
+      } else if (st === 0xf0 || st === 0xf7) { p += vlq(); }
+      else {
+        const hi = st & 0xf0, ch = st & 0x0f;
+        const a = u[p++]; const b = hi === 0xc0 || hi === 0xd0 ? 0 : u[p++];
+        if (ch === 9) continue; // drums
+        const key = ch * 128 + a;
+        if (hi === 0x90 && b > 0) { if (!on.has(key)) on.set(key, tick); }
+        else if (hi === 0x80 || (hi === 0x90 && b === 0)) {
+          if (on.has(key)) { notes.push({ tick: on.get(key), dur: tick - on.get(key), midi: a }); on.delete(key); }
+        }
+      }
+    }
+    p = end;
+    if (notes.length) tracks.push({ name, notes });
+  }
+  tempos.sort((a, b) => a.tick - b.tick);
+  return { ppq: division, tempos, tracks };
+}
+
+const q = (x) => Math.round(x * 96) / 96;
+
+/** Classify difficulty from note speed, range, and chord density. */
+// Thresholds tuned on the first 145 Mutopia pieces (median: 7.4 notes/s, range 49, polyphony 1.9).
+export function classifyLevel({ nps, range, polyphony }) {
+  if (nps < 3.5 && range <= 40 && polyphony < 1.6) return 'beginner';
+  if (nps < 6 && range <= 52 && polyphony < 2.2) return 'intermediate';
+  if (nps < 10 && polyphony < 2.8) return 'advanced';
+  return 'pro';
+}
+
+/** Recompute level from a stored lesson (used by harvest:reclassify after tuning). */
+export function levelOf(l) {
+  const all = l.tracks.flatMap((t) => t.notes);
+  const onsets = new Set(all.map((n) => n.t)).size;
+  return classifyLevel({ nps: (all.length / l.duration) * (l.bpm / 60), range: l.maxMidi - l.minMidi, polyphony: all.length / onsets });
+}
+
+/** parsed MIDI -> lesson. meta: {id,title,composer,genre,license,source,attribution,creator}. Returns null if unusable. */
+export function midiToLesson(parsed, meta, { maxNotes = 5000 } = {}) {
+  const uspq = parsed.tempos[0]?.uspq ?? 500000;
+  const bpm = Math.round(Math.min(220, Math.max(30, 60000000 / uspq)));
+  const tr = parsed.tracks.map((t) => ({ t, mean: t.notes.reduce((s, n) => s + n.midi, 0) / t.notes.length }));
+  if (!tr.length) return null;
+  let rNotes = [], lNotes = [];
+  if (tr.length === 1) {
+    for (const n of tr[0].t.notes) (n.midi >= 60 ? rNotes : lNotes).push(n);
+  } else {
+    tr.sort((a, b) => b.mean - a.mean);
+    const half = Math.ceil(tr.length / 2);
+    tr.forEach((x, i) => (i < half ? rNotes : lNotes).push(...x.t.notes));
+  }
+  const conv = (arr) => arr.map((n) => ({ t: q(n.tick / parsed.ppq), d: q(Math.max(n.dur, 1) / parsed.ppq * 0.98), midi: n.midi }))
+    .filter((n) => n.d >= 0.03 && n.midi >= 21 && n.midi <= 108).sort((a, b) => a.t - b.t || a.midi - b.midi);
+  const R = conv(rNotes), L = conv(lNotes);
+  const all = [...R, ...L];
+  if (all.length < 8 || all.length > maxNotes) return null;
+  const duration = Math.max(...all.map((n) => n.t + n.d));
+  const minMidi = Math.min(...all.map((n) => n.midi)), maxMidi = Math.max(...all.map((n) => n.midi));
+  const onsets = new Set(all.map((n) => n.t)).size;
+  const level = classifyLevel({ nps: (all.length / duration) * (bpm / 60), range: maxMidi - minMidi, polyphony: all.length / onsets });
+  const tracks = [];
+  if (R.length) tracks.push({ hand: 'R', role: 'melody', notes: R });
+  if (L.length) tracks.push({ hand: 'L', role: 'chords', notes: L });
+  return {
+    ...meta, level, bpm, key: '', hands: tracks.map((t) => t.hand), tracks,
+    minMidi, maxMidi, duration: q(duration), noteCount: all.length, addedAt: new Date().toISOString(),
+  };
+}

@@ -12,7 +12,7 @@ export async function renderPlayer(view, id) {
   const meta = idx.items.find((s) => s.id === id);
   if (!meta) { view.innerHTML = '<p>Sheet not found. <a href="#/">Back to library</a></p>'; return null; }
   const sheet = await (await fetch(`sheets/${meta.path}`)).json();
-  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, vfx: true, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', ...store.get().settings };
+  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, vfx: true, bg: true, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', ...store.get().settings };
 
   view.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
@@ -31,6 +31,7 @@ export async function renderPlayer(view, id) {
         <label>Speed <input id="speed" type="range" min="0.4" max="1.5" step="0.05"><b id="sv"></b></label>
         <label>Backing sound <input id="backing" type="checkbox"></label>
         <label>Hit effects <input id="vfx" type="checkbox"></label>
+        <label>Moving background <input id="bg" type="checkbox"></label>
         <label>Right color <input id="cR" type="color"></label>
         <label>Left color <input id="cL" type="color"></label>
         <hr style="border-color:var(--line);width:100%">
@@ -48,7 +49,7 @@ export async function renderPlayer(view, id) {
 
   const apply = () => {
     player.applySettings({ mode: S.mode, hands: S.hands, check: S.check, speed: S.speed, backing: S.backing });
-    Object.assign(stage.opts, { labels: S.labels, vfx: S.vfx, colorR: S.colorR, colorL: S.colorL });
+    Object.assign(stage.opts, { labels: S.labels, vfx: S.vfx, bg: S.bg, colorR: S.colorR, colorL: S.colorL });
     mic.sens = S.sens;
     $('sv').textContent = S.speed.toFixed(2) + '×';
   };
@@ -57,7 +58,7 @@ export async function renderPlayer(view, id) {
     el.oninput = el.onchange = () => { S[key] = type === 'checked' ? el.checked : (el.type === 'range' ? +el.value : el.value); store.setSetting(key, S[key]); apply(); };
   };
   bind('mode', 'mode'); bind('hands', 'hands'); bind('check', 'check'); bind('labels', 'labels'); bind('speed', 'speed');
-  bind('backing', 'backing', 'checked'); bind('vfx', 'vfx', 'checked'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('sens', 'sens');
+  bind('backing', 'backing', 'checked'); bind('vfx', 'vfx', 'checked'); bind('bg', 'bg', 'checked'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('sens', 'sens');
   apply();
   mic.setRange(stage.lo, stage.hi);
 

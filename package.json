@@ -13,6 +13,7 @@
     "build:sheets": "node scripts/build-sheets.js",
     "harvest": "node scripts/harvest/run.js",
     "harvest:daemon": "node scripts/harvest/worker.js",
+    "harvest:reclassify": "node scripts/harvest/reclassify.js",
     "harvest:check": "node scripts/harvest/check.js",
     "test": "node --test test/*.test.js"
   },
