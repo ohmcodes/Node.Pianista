@@ -2,11 +2,7 @@
   "name": "node-pianista",
   "version": "0.1.0",
   "description": "Interactive piano learning app",
-  "main": "server.js",
-  "directories": {
-    "doc": "docs",
-    "test": "test"
-  },
+  "main": "electron/main.cjs",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
@@ -17,7 +13,13 @@
     "soundfonts": "node scripts/fetch-soundfonts.js",
     "icons": "node scripts/make-icons.js",
     "harvest:check": "node scripts/harvest/check.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "build:app": "node scripts/build-all.js",
+    "build:itch": "node scripts/build-all.js",
+    "build:electron": "node scripts/build-all.js && electron-builder --win portable",
+    "build:apk": "node scripts/build-apk.js",
+    "electron": "node scripts/build-all.js && electron .",
+    "build:all": "node scripts/build-all.js && electron-builder --win portable && node scripts/build-apk.js"
   },
   "repository": {
     "type": "git",
@@ -41,9 +43,40 @@
     "selfsigned": "^5.5.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
+    "adm-zip": "^0.6.1",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "png-to-ico": "^3.0.2",
     "sharp": "^0.35.6",
     "spessasynth_core": "^4.4.15",
     "spessasynth_lib": "^4.4.11"
+  },
+  "build": {
+    "appId": "com.ohmcodes.pianista",
+    "productName": "Pianista",
+    "copyright": "Copyright (c) ohmcodes.com",
+    "directories": {
+      "output": "dist/electron",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "dist/app/**/*",
+      "package.json",
+      "!**/node_modules/**"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "artifactName": "Pianista-${version}-portable.exe"
+    }
   }
 }

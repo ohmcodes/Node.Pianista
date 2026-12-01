@@ -29,3 +29,6 @@
 - **Never chain commit after an unchecked patch.** `test/syntax.test.js` parses every JS file so a broken browser module (no build step) fails `npm test` before it can be pushed.
 - **Settings are live.** `Player.applySettings` re-derives which notes are required and re-opens notes of the newly required hand that were already consumed as backing (at the hit line, or inside the follow window). Without this, switching hands mid-song silently skipped the current notes.
 - **Service worker is network-first**, so developers and users never run stale JS while online; offline falls back to the last cached copy. SoundFonts and /api are excluded.
+- **Input is one module** (`audio/pckeys.js`): PC keys map by physical `event.code` (works on any keyboard language) and ignore typing in form fields; MIDI is hot-plug aware. Both feed the same keyDown/keyUp callbacks as touch, so highlighting, sound, mute and recording behave identically.
+- **Electron uses a custom secure scheme** (`app://pianista`) because `file://` cannot load ES modules or register service workers; the protocol handler rejects path traversal.
+- **Capacitor 6 on purpose**: v7+ requires JDK 21, the project's toolchain is JDK 17.

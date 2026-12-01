@@ -1,0 +1,7 @@
+{
+  "appId": "com.ohmcodes.pianista",
+  "appName": "Pianista",
+  "webDir": "dist/app",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}

@@ -1,0 +1,37 @@
+# Developer guide
+
+## Run
+```powershell
+npm install
+npm run build:sheets      # compile the starter sheets (also done on server start)
+npm run harvest           # one harvest run (Mutopia), or leave it to the daily worker
+npm run soundfonts        # free SoundFont banks into public/soundfonts (~200 MB; --all adds Salamander 310 MB)
+npm start                 # http://localhost:3019 and https://<pc-ip>:3020 (self-signed, for tablet/phone mic)
+npm test                  # unit + API + syntax tests
+```
+
+## Layout
+`server.js` (tiny) → `libs/app.js` → `routes/*` → `functions/*`. Frontend is vanilla ES modules in `public/js` (no build step):
+`engine/` (player clock, stage renderer), `audio/` (synth, SoundFonts, export, PC/MIDI input), `mic/` (detector + mic), `editor/` (piano roll, engraver), `shared/` (pure code shared with the server: lesson validation, MIDI/MusicXML import, transcriber), `ui/` (screens).
+
+## Targets
+| Target | Command | Output |
+|---|---|---|
+| Website (pianista.ohmcodes.com) | `docker compose up -d` behind Caddy/nginx (`deploy/`) | serves `/public` + API |
+| itch.io HTML5 | `npm run build:itch` | `dist/itch/pianista-itch.zip` (client bundle, API at the domain) |
+| Windows | `npm run build:electron` | `dist/electron/Pianista-<ver>-portable.exe` |
+| Android | `npm run build:apk` | `dist/android/pianista-debug.apk` |
+
+All client targets use `scripts/build-all.js`, which copies `/public` to `dist/app` and rewrites `js/config.js` (`API_BASE` = `https://pianista.ohmcodes.com`, override with `--api <url>`). SoundFonts and community sheets are fetched from the server at runtime.
+
+**Android prerequisites:** JDK 17 (`JAVA_HOME` or `C:\Java\jdk-17*`), Android SDK (`ANDROID_HOME` or `%LOCALAPPDATA%\Android\Sdk`). Capacitor is pinned to v6 because v7+ needs JDK 21. Gradle downloads missing SDK platforms on first build. The script adds `RECORD_AUDIO` so the WebView can use the microphone. For a Play Store release create a keystore and run `gradlew bundleRelease` in `android/`.
+
+**Electron** serves the bundle from a secure custom scheme `app://pianista` (ES modules, service worker and `getUserMedia` need a secure context; `file://` does not work). Only media/MIDI/fullscreen permissions are granted. The exe is unsigned (no certificate): Windows SmartScreen will warn until it is signed.
+
+**itch.io:** upload the zip as an HTML project, tick "SharedArrayBuffer/fullscreen" as needed, set the viewport (e.g. 1280×800) and enable fullscreen. Microphone inside the itch iframe depends on itch granting `microphone` to the embed; if it is blocked, players can use the on-screen/PC/MIDI keyboard, or open the website. Sign-in with Google is not available inside itch (OAuth redirect); guest progress is local.
+
+## Server config
+See `.env.example`. Production: `NODE_ENV=production`, `HTTPS=0`, `TRUST_PROXY=1`, `PUBLIC_URL=https://pianista.ohmcodes.com`. CORS allows itch.io, `app://`, `https://localhost` (Capacitor) and `PUBLIC_URL`.
+
+## Delegation (see CLAUDE.md)
+Haiku: scans/docs/harvest batches. Sonnet: code + tests. Opus: only on request.

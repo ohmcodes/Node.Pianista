@@ -5,6 +5,8 @@ import { playLesson } from '../audio/synth.js';
 import { synth } from '../audio/shared.js';
 import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { store } from './store.js';
+import { RANGES } from '../editor/roll.js';
+import { bindComputerKeyboard, bindMidi, KEYBOARD_HINT } from '../audio/pckeys.js';
 import { api, auth } from '../api.js';
 import { allItems, loadSheet, esc } from './library.js';
 
@@ -44,13 +46,18 @@ export async function renderEditor(view, id) {
     <label class="inl">Draw with <select id="hand"><option value="R">Right hand (blue)</option><option value="L">Left hand (orange)</option></select></label>
     <label class="inl">Snap <select id="snap"><option value="1">1 beat</option><option value="0.5">1/2</option><option value="0.25" selected>1/4</option><option value="0.125">1/8</option></select></label>
     <label class="inl">Zoom <input id="zoom" type="range" min="24" max="160" value="64"></label>
+    <label class="inl">Size <select id="rsize"><option value="0.6">60%</option><option value="0.65">65%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="1" selected>100%</option></select></label>
+    <label class="inl">Keys <select id="rkeys"><option value="88">88 (A0–C8)</option><option value="61" selected>61 (C2–C7)</option><option value="49">49 (C2–C6)</option><option value="37">37 (C3–C6)</option></select></label>
+    <button id="rpan" type="button" title="Hand tool: drag to pan (or hold Space, or middle mouse). Ctrl+wheel or pinch = zoom, Shift+wheel = sideways">✋ Pan</button><button id="rfit" type="button" title="Scroll to your notes">Fit</button>
     <label class="inl"><input id="letters" type="checkbox" checked> Letters</label>
+    <label class="inl" title="Type notes: press PC keys or play a MIDI keyboard; the green cursor advances. Space = rest, Backspace = step back"><input id="step" type="checkbox"> Step input</label>
+    <label class="inl">Length <select id="steplen"><option value="4">whole</option><option value="2">1/2</option><option value="1" selected>1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option></select></label>
     <label class="inl">Lyric <input id="lyric" maxlength="24" placeholder="select a note" style="width:130px" disabled></label>
     ${soundPickerHtml()}<button id="clear">Clear all</button><button id="del">Delete sheet</button>
-    <small class="muted" id="count"></small>
+    <small class="muted" id="count"></small><small class="muted" id="midistat"></small>
   </div>
   <div id="roll" class="rollwrap"></div>
-  <p class="muted" style="font-size:13px">Click empty grid to add a note · drag to move · drag the right edge to resize · right-click or Delete to remove. Notes in the <b>blue</b> track are the right-hand (voice/melody), <b>orange</b> the left-hand (chords/bass).</p>
+  <p class="muted" style="font-size:13px">${KEYBOARD_HINT} Zoom: ctrl+wheel or pinch · pan: ✋ button, Space-drag or middle mouse. Click empty grid to add a note · drag to move · drag the right edge to resize · right-click or Delete to remove. Notes in the <b>blue</b> track are the right-hand (voice/melody), <b>orange</b> the left-hand (chords/bass).</p>
   <div class="panel" id="sharebox" style="display:none;margin-top:10px">
     <b>Share to community</b>
     <label>License <select id="lic">${opt(SHARE_LICENSES, SHARE_LICENSES.includes(lesson.license) ? lesson.license : 'CC0')}</select></label>
@@ -79,7 +86,40 @@ export async function renderEditor(view, id) {
   $('snap').onchange = () => { roll.opts.snap = +$('snap').value; roll.draw(); };
   $('zoom').oninput = () => { roll.opts.ppb = +$('zoom').value; roll.resize(); };
   $('letters').onchange = () => { roll.opts.letters = $('letters').checked; roll.draw(); };
+
+  // view: size / key count / pan / fit
+  $('rsize').onchange = () => { roll.setScale(+$('rsize').value); store.setSetting('rollSize', $('rsize').value); };
+  $('rkeys').onchange = () => { const [lo, hi] = RANGES[$('rkeys').value]; roll.setRange(lo, hi); roll.fitToNotes(); store.setSetting('rollKeys', $('rkeys').value); };
+  $('rpan').onclick = () => { roll.opts.pan = !roll.opts.pan; $('rpan').classList.toggle('primary', roll.opts.pan); roll.cv.style.cursor = roll.opts.pan ? 'grab' : 'crosshair'; };
+  $('rfit').onclick = () => roll.fitToNotes();
+  { const sz = store.get().settings.rollSize, ky = store.get().settings.rollKeys; if (sz) { $('rsize').value = sz; roll.setScale(+sz); } if (ky && RANGES[ky]) { $('rkeys').value = ky; roll.setRange(...RANGES[ky]); roll.fitToNotes(); } }
+  roll.cb.onZoom = (v) => { const z = view.querySelector('#zoom'); if (z) z.value = Math.round(v); };
+
   $('lyric').oninput = () => { if (roll.sel) { roll.sel.lyric = $('lyric').value || undefined; roll.draw(); } };
+
+  // PC keyboard + MIDI keyboard: audition; with Step input they write notes at the green cursor
+  const holds = new Map(); let heldCount = 0;
+  const stepLen = () => +$('steplen').value;
+  const kDown = (m) => {
+    holds.get(m)?.release(); holds.set(m, synth.hold(m)); heldCount++;
+    if (!$('step').checked) return;
+    if (roll.cursor == null) roll.cursor = 0;
+    const tr = roll.track(roll.opts.hand); const n = { t: roll.cursor, d: Math.max(0.05, stepLen() * 0.98), midi: m };
+    tr.notes.push(n); if (m < roll.lo || m > roll.hi) roll.fitToNotes(); roll.select(n); roll.resize(); count();
+  };
+  const kUp = (m) => {
+    holds.get(m)?.release(); holds.delete(m); heldCount = Math.max(0, heldCount - 1);
+    if ($('step').checked && heldCount === 0) { roll.cursor = (roll.cursor ?? 0) + stepLen(); const x = roll.cursor * roll.ppb; if (x > roll.scroll.scrollLeft + roll.scroll.clientWidth - 60) roll.scroll.scrollLeft = x - 120; roll.draw(); }
+  };
+  $('step').onchange = () => { roll.stepMode = $('step').checked; if (roll.stepMode && roll.cursor == null) roll.cursor = 0; if (!roll.stepMode) roll.cursor = null; roll.draw(); msg(roll.stepMode ? 'Step input: play keys on your PC keyboard or MIDI keyboard. Space = rest, Backspace = step back.' : ''); };
+  const stepKeys = (e) => {
+    if (!roll.stepMode || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); roll.cursor = (roll.cursor ?? 0) + stepLen(); roll.draw(); }
+    else if (e.code === 'Backspace') { e.preventDefault(); roll.cursor = Math.max(0, (roll.cursor ?? 0) - stepLen()); const tr = roll.track(roll.opts.hand); tr.notes = tr.notes.filter((n) => Math.abs(n.t - roll.cursor) > 0.001); roll.resize(); count(); }
+  };
+  addEventListener('keydown', stepKeys);
+  const unKeys = bindComputerKeyboard({ onDown: kDown, onUp: kUp });
+  const unMidi = bindMidi({ onDown: kDown, onUp: kUp }, (names) => { $('midistat').textContent = names === null ? 'MIDI: not supported in this browser' : names.length ? 'MIDI: ' + names.join(', ') : 'MIDI: no keyboard found'; });
 
   // preview playback with moving playhead
   let player = null, raf = 0;
@@ -145,5 +185,5 @@ export async function renderEditor(view, id) {
     } catch (e) { $('sharemsg').textContent = e.message; }
   };
 
-  return () => { stop(); roll.destroy(); };
+  return () => { stop(); roll.destroy(); unKeys(); unMidi(); removeEventListener('keydown', stepKeys); holds.forEach((h) => h.release()); };
 }

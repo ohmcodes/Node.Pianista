@@ -1,0 +1,12 @@
+# Pianista — user guide
+
+See the in-app **Help** page for the always-current version. Quick tour:
+
+1. **Library**: pick a sheet (search, genre, level). Rate it with the stars.
+2. **Play**: notes fall onto the keyboard. *Wait for me* pauses until you play the right notes; *Play along* keeps going and scores Perfect / Good / Bad / Missed. Turn on the **microphone** to play a real piano, or use the on-screen keys (multi-touch), your **PC keyboard** (Z S X D C V G B H N J M / Q 2 W 3 E R 5 T 6 Y 7 U, `[` `]` for octave) or a **MIDI keyboard**.
+3. **Hands / Backing**: practise one hand while the other plays itself; add a metronome; **Hear only my piano** silences the app; **Listen** plays the whole piece; **Loop A/B** repeats a hard bar.
+4. **Create**: draw notes on a piano roll (or type them with the keyboard — *Step input*), add lyrics, print/save PDF, share to the community.
+5. **Compose**: several tracks with different instruments, record yourself, export MP3 / WAV / MIDI.
+6. **Import**: MIDI, MusicXML, audio/video, or record yourself playing a memorized piece.
+7. **Game**: daily challenge and leaderboards.
+8. **Sound**: choose a SoundFont (grand piano, upright, 128 instruments) or add your own `.sf2`.

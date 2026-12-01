@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.11.0 — Packaging + input
+- itch zip / Electron portable exe / Android APK builds, Caddy sample, developer + user docs; piano-roll size/keys/pan/zoom; PC keyboard + MIDI input everywhere; step input.
+
 ## 0.10.0 — Live settings
 - A-B loop, PWA manifest + service worker + icons, hands/mode changes apply instantly, readable dimmed notes with outlines, new black-key hand colors, unique header theme button id, sound picker layout.
 

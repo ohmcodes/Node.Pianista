@@ -6,6 +6,8 @@ import { renderProject, captureProject, encodeMp3, encodeWav, encodeMidi, downlo
 import { Mic } from '../mic/mic.js';
 import { finalizeLesson, blankLesson } from '../shared/lesson.js';
 import { store } from './store.js';
+import { RANGES } from '../editor/roll.js';
+import { bindComputerKeyboard, bindMidi, KEYBOARD_HINT } from '../audio/pckeys.js';
 import { esc } from './library.js';
 
 const COLORS = ['#38bdf8', '#f59e0b', '#34d399', '#fb7185', '#a78bfa', '#fbbf24'];
@@ -28,13 +30,16 @@ export async function renderCompose(view, id) {
   <div class="comp">
     <div class="tracks panel" id="tracks"></div>
     <div style="min-width:0"><div class="ed-tools row"><label class="inl">Snap <select id="snap"><option value="1">1 beat</option><option value="0.5">1/2</option><option value="0.25" selected>1/4</option><option value="0.125">1/8</option></select></label>
+      <label class="inl">Size <select id="rsize"><option value="0.6">60%</option><option value="0.65">65%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="1" selected>100%</option></select></label>
+    <label class="inl">Keys <select id="rkeys"><option value="88">88 (A0–C8)</option><option value="61" selected>61 (C2–C7)</option><option value="49">49 (C2–C6)</option><option value="37">37 (C3–C6)</option></select></label>
+    <button id="rpan" type="button" title="Hand tool: drag to pan (or hold Space, or middle mouse). Ctrl+wheel or pinch = zoom, Shift+wheel = sideways">✋ Pan</button><button id="rfit" type="button" title="Scroll to your notes">Fit</button>
       <label class="inl">Zoom <input id="zoom" type="range" min="24" max="160" value="56"></label>
-      <label class="inl">Record from <select id="src"><option value="both">Mic + MIDI keyboard</option><option value="mic">Microphone</option><option value="midi">MIDI keyboard</option></select></label>
-      <small class="muted" id="msg"></small></div>
+      <label class="inl">Record from <select id="src"><option value="both">Mic + MIDI keyboard</option><option value="mic">Microphone</option><option value="midi">MIDI keyboard</option><option value="keys">PC keyboard</option></select></label>
+      <small class="muted" id="msg"></small><small class="muted" id="midistat"></small></div>
       ${soundPickerHtml()}
       <div id="roll" class="rollwrap"></div></div>
   </div>
-  <p class="muted" style="font-size:13px">Click the grid to add notes to the <b>selected track</b>. <b>Record</b> counts in 4 beats, then captures what you play on the mic / MIDI keyboard into the selected track (quantized to the snap). <b>Make lesson</b> merges tracks into a right-hand / left-hand practice sheet you can edit, practice and share.</p>`;
+  <p class="muted" style="font-size:13px">${KEYBOARD_HINT} Zoom: ctrl+wheel or pinch · pan: ✋ button, Space-drag or middle mouse. Click the grid to add notes to the <b>selected track</b>. <b>Record</b> counts in 4 beats, then captures what you play on the mic / MIDI keyboard into the selected track (quantized to the snap). <b>Make lesson</b> merges tracks into a right-hand / left-hand practice sheet you can edit, practice and share.</p>`;
   const $ = (q) => view.querySelector('#' + q);
   const msg = (t) => { $('msg').textContent = t; };
   bindSoundPicker(view.querySelector('.soundpick'));
@@ -70,6 +75,15 @@ export async function renderCompose(view, id) {
   $('title').onchange = () => { p.title = $('title').value.trim() || 'Untitled'; };
   $('bpm').onchange = () => { p.bpm = Math.min(240, Math.max(30, +$('bpm').value || 100)); };
   $('snap').onchange = () => { roll.opts.snap = +$('snap').value; roll.draw(); };
+
+  // view: size / key count / pan / fit
+  $('rsize').onchange = () => { roll.setScale(+$('rsize').value); store.setSetting('rollSize', $('rsize').value); };
+  $('rkeys').onchange = () => { const [lo, hi] = RANGES[$('rkeys').value]; roll.setRange(lo, hi); roll.fitToNotes(); store.setSetting('rollKeys', $('rkeys').value); };
+  $('rpan').onclick = () => { roll.opts.pan = !roll.opts.pan; $('rpan').classList.toggle('primary', roll.opts.pan); roll.cv.style.cursor = roll.opts.pan ? 'grab' : 'crosshair'; };
+  $('rfit').onclick = () => roll.fitToNotes();
+  { const sz = store.get().settings.rollSize, ky = store.get().settings.rollKeys; if (sz) { $('rsize').value = sz; roll.setScale(+sz); } if (ky && RANGES[ky]) { $('rkeys').value = ky; roll.setRange(...RANGES[ky]); roll.fitToNotes(); } }
+  roll.cb.onZoom = (v) => { const z = view.querySelector('#zoom'); if (z) z.value = Math.round(v); };
+
   $('zoom').oninput = () => { roll.opts.ppb = +$('zoom').value; roll.resize(); };
   $('open').onchange = () => { if ($('open').value) location.hash = `#/compose/${$('open').value}`; };
   // keep the roll's note counts fresh
@@ -105,19 +119,23 @@ export async function renderCompose(view, id) {
     const on = (m) => { if (!rec || rec.counting || open.has(m)) return; open.set(m, beatNow()); synth.noteOn(m, 0.7, 0.4, 0, track.instrument); };
     const off = (m) => { if (!rec || !open.has(m)) return; pushNote(track, m, open.get(m), beatNow()); open.delete(m); roll.resize(); };
     try {
-      if (src !== 'midi') { mic = new Mic(); mic.sens = 0.6; mic.setRange(36, 96); mic.onNote = on; mic.onOff = off; await mic.start(); }
-      if (src !== 'mic' && navigator.requestMIDIAccess) {
-        midiAccess = await navigator.requestMIDIAccess().catch(() => null);
-        midiAccess?.inputs.forEach((i) => { i.onmidimessage = (e) => { const [s, d1, d2] = e.data; const k = s & 0xf0; if (k === 0x90 && d2 > 0) on(d1); else if (k === 0x80 || (k === 0x90 && d2 === 0)) off(d1); }; });
-      }
-    } catch (e) { return msg('Recording error: ' + e.message); }
+      if (src !== 'midi' && src !== 'keys') { mic = new Mic(); mic.sens = 0.6; mic.setRange(36, 96); mic.onNote = on; mic.onOff = off; await mic.start(); }
+      rec = { open, track, counting: true, t0: performance.now() + (60000 / p.bpm) * 4, raf: 0, on, off, keys: src !== 'mic' }; // PC keyboard + MIDI keyboard feed the same capture
+    } catch (e) { rec = null; mic?.stop(); mic = null; return msg('Recording error: ' + e.message); }
     // 4-beat count-in with clicks, then capture
-    const beatMs = 60000 / p.bpm; rec = { open, track, counting: true, t0: performance.now() + beatMs * 4, raf: 0 };
+    const beatMs = 60000 / p.bpm; rec.t0 = performance.now() + beatMs * 4;
     $('rec').textContent = '■ Stop recording'; $('rec').classList.add('primary');
     for (let i = 0; i < 4; i++) setTimeout(() => synth.noteOn(i === 0 ? 84 : 79, 0.6, 0.05, 0, 'pluck'), i * beatMs);
     const loop = () => { if (!rec) return; const b = beatNow(); rec.counting = b < 0; roll.playhead = Math.max(0, b); msg(b < 0 ? `Count-in… ${Math.ceil(-b)}` : `Recording… beat ${b.toFixed(1)}`); roll.draw(); rec.raf = requestAnimationFrame(loop); };
     loop();
   };
+
+  // PC keyboard + MIDI keyboard: always audition on the selected track's instrument; while recording they are captured
+  const kHolds = new Map();
+  const kDown = (m) => { kHolds.get(m)?.release(); kHolds.set(m, synth.hold(m, 0.85, cur().instrument)); if (rec?.keys) rec.on(m); };
+  const kUp = (m) => { kHolds.get(m)?.release(); kHolds.delete(m); if (rec?.keys) rec.off(m); };
+  const unKeys = bindComputerKeyboard({ onDown: kDown, onUp: kUp });
+  const unMidi = bindMidi({ onDown: kDown, onUp: kUp }, (names) => { $('midistat').textContent = names === null ? 'MIDI: not supported in this browser' : names.length ? 'MIDI: ' + names.join(', ') : ''; });
 
   // save / export
   const save = () => { if (!p.id) p.id = `proj-${Date.now().toString(36)}`; p.title = $('title').value.trim() || 'Untitled'; store.saveProject(structuredClone(p)); msg('Project saved on this device'); };
@@ -141,5 +159,5 @@ export async function renderCompose(view, id) {
     store.saveSheet(f); location.hash = `#/edit/${f.id}`;
   };
 
-  return () => { stop(); stopRec(); clearInterval(refresh); roll.destroy(); };
+  return () => { stop(); stopRec(); clearInterval(refresh); roll.destroy(); unKeys(); unMidi(); kHolds.forEach((h) => h.release()); };
 }

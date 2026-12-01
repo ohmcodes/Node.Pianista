@@ -31,6 +31,9 @@
 - SoundFonts: free banks (Yamaha Disklavier Pro grand, Kawai upright, GeneralUser GS 128 instruments; Salamander grand with --all) via `npm run soundfonts`, plus upload your own .sf2 (kept on the device); used in the player, editor and composer. (Real VST plugins cannot run in a browser.)
 - Practice loop (A-B repeat), installable PWA with offline support (network-first service worker), generated icons
 - Settings apply live while playing (switching hands mid-song re-requests the notes of the hand you now play)
+- Piano roll view controls: size 60/65/75/80/100%, key range 88/61/49/37, pan (hand tool, Space-drag, middle mouse), ctrl+wheel and pinch zoom, Fit to notes
+- PC keyboard as a piano (player, editor, composer) and Web MIDI keyboards; **Step input** (type notes with keys/MIDI), record to a track from PC keys or MIDI
+- Builds: itch.io HTML5 zip, Windows portable .exe (Electron), Android debug APK (Capacitor), all talking to pianista.ohmcodes.com
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 

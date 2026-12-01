@@ -166,3 +166,6 @@ dist/
 media-out/
 public/sheets/community/
 public/soundfonts/
+dist/
+android/
+build/

@@ -1,0 +1,10 @@
+# Reverse proxy for https://pianista.ohmcodes.com (automatic HTTPS). Run Caddy next to docker compose.
+pianista.ohmcodes.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3019
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Permissions-Policy "microphone=(self), midi=(self), fullscreen=(self)"
+	}
+}

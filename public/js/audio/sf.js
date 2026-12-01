@@ -2,6 +2,7 @@
 // Real VST plugins cannot run in a browser, so SoundFonts are the supported way to change the sound.
 import { synth } from './shared.js';
 import { store } from '../ui/store.js';
+import { API_BASE } from '../config.js';
 
 // instrument key (see synth.js) -> MIDI channel + General MIDI program
 const CHANNELS = { piano: [0, 0], epiano: [1, 4], organ: [2, 19], strings: [3, 48], bass: [4, 33], lead: [5, 81], pluck: [6, 46] };
@@ -15,7 +16,7 @@ export const deleteUserBank = (name) => tx('readwrite', (s) => s.delete(name));
 const readUserBank = (name) => tx('readonly', (s) => s.get(name));
 
 export async function manifest() {
-  try { const r = await fetch('soundfonts/manifest.json', { cache: 'no-cache' }); return r.ok ? (await r.json()).banks : []; } catch { return []; }
+  try { const r = await fetch(`${API_BASE}/soundfonts/manifest.json`, { cache: 'no-cache' }); return r.ok ? (await r.json()).banks : []; } catch { return []; }
 }
 
 class Engine {
@@ -54,7 +55,7 @@ export async function setSound(id, onStatus = () => {}) {
       else {
         const b = (await manifest()).find((x) => x.id === id); if (!b) throw new Error('Unknown SoundFont (run: npm run soundfonts)');
         onStatus(`Downloading ${b.name} (${(b.size / 1e6).toFixed(0)} MB, cached after the first time)…`); program = b.program || 0;
-        buf = await (await fetch(`soundfonts/${b.file}`)).arrayBuffer();
+        buf = await (await fetch(`${API_BASE}/soundfonts/${b.file}`)).arrayBuffer();
       }
       onStatus('Preparing instruments…');
       await eng.ws.soundBankManager.addSoundBank(buf, 'main'); // same id replaces the previous bank

@@ -4,6 +4,7 @@ import { synth } from '../audio/shared.js';
 import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { Mic } from '../mic/mic.js';
 import { store } from './store.js';
+import { bindComputerKeyboard, bindMidi, KEYBOARD_HINT } from '../audio/pckeys.js';
 import { api, auth } from '../api.js';
 import { loadIndex, allItems, loadSheet, esc } from './library.js';
 
@@ -38,6 +39,7 @@ export async function renderPlayer(view, id, opts = {}) {
         <label>Speed <input id="speed" type="range" min="0.4" max="1.5" step="0.05"><b id="sv"></b></label>
         <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05"></label>
         ${soundPickerHtml()}
+        <small class="muted">${KEYBOARD_HINT}</small><small class="muted" id="midistat"></small>
         <label title="What the app plays for you while you practice">Backing <select id="backingMode"><option value="other">Other hand plays</option><option value="metronome">Metronome only</option><option value="both">Other hand + metronome</option><option value="off">Off</option></select></label>
         <small class="muted" id="backhint" style="margin-top:-6px"></small>
         <label title="Silences everything the app plays (keys, backing, metronome) so you only hear your own piano. Listen still plays.">Hear only my piano <input id="muteKeys" type="checkbox"></label>
@@ -137,11 +139,11 @@ export async function renderPlayer(view, id, opts = {}) {
   const keyDown = (m) => { holds.get(m)?.release(); if (S.muteKeys) holds.delete(m); else holds.set(m, synth.hold(m)); player.noteOn(m, 'held'); };
   const keyUp = (m) => { holds.get(m)?.release(); holds.delete(m); };
   stage.onPress = keyDown; stage.onRelease = keyUp;
-  let midiIn = null;
-  if (navigator.requestMIDIAccess) navigator.requestMIDIAccess().then((a) => {
-    midiIn = a; const hook = () => a.inputs.forEach((i) => { i.onmidimessage = (e) => { const [s, d1, d2] = e.data; const k = s & 0xf0; if (k === 0x90 && d2 > 0) { stage.held.set(d1, 1); keyDown(d1); } else if (k === 0x80 || (k === 0x90 && d2 === 0)) { stage.held.delete(d1); keyUp(d1); } }; });
-    hook(); a.onstatechange = hook;
-  }).catch(() => {});
+  // PC keyboard + MIDI keyboard play like touch keys (visual highlight + sound unless muted)
+  const pressed = (m) => { stage.held.set(m, (stage.held.get(m) || 0) + 1); keyDown(m); };
+  const released = (m) => { const n = (stage.held.get(m) || 1) - 1; if (n <= 0) stage.held.delete(m); else stage.held.set(m, n); keyUp(m); };
+  const unKeys = bindComputerKeyboard({ onDown: pressed, onUp: released }, { base: Math.max(36, Math.floor(((stage.lo + stage.hi) / 2 - 12) / 12) * 12) });
+  const unMidi = bindMidi({ onDown: pressed, onUp: released }, (names) => { const el = view.querySelector('#midistat'); if (el) el.textContent = names === null ? 'MIDI keyboards: not supported in this browser (use Chrome/Edge)' : names.length ? 'MIDI: ' + names.join(', ') : 'MIDI: no keyboard found - plug one in'; });
 
   $('go').onclick = () => {
     if (player.demo) endDemo();
@@ -196,7 +198,7 @@ export async function renderPlayer(view, id, opts = {}) {
   bindSoundPicker(view.querySelector('.soundpick'));
   window.__pianista = { player, stage, mic, synth }; // debugging / tests
 
-  return () => { cancelAnimationFrame(raf); mic.stop(); player.pause(); document.removeEventListener('fullscreenchange', onFs); holds.forEach((h) => h.release()); midiIn?.inputs.forEach((i) => { i.onmidimessage = null; }); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  return () => { cancelAnimationFrame(raf); mic.stop(); player.pause(); document.removeEventListener('fullscreenchange', onFs); holds.forEach((h) => h.release()); unKeys(); unMidi(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
 }
 
 /** Submit a challenge score (signed-in users) and show the sheet leaderboard under the result. */
