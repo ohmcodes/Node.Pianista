@@ -5,7 +5,7 @@ export class Player {
   constructor(synth) {
     this.synth = synth;
     this.settings = { speed: 1, mode: 'wait', hands: 'B', backing: true, check: 'pitch', lookahead: 4 };
-    this.sheet = null; this.events = []; this.demo = false; // demo = whole sheet plays itself, no judging
+    this.sheet = null; this.events = []; this.loop = null; this.demo = false; // loop = {a,b} in beats; demo = whole sheet plays itself, no judging
     this.onGrade = () => {}; this.onFinish = () => {}; this.onKey = () => {}; this.onBeat = () => {}; this.lastBeat = -99;
     this.reset();
   }
@@ -29,6 +29,13 @@ export class Player {
     Object.assign(this.settings, patch);
     const h = this.settings.hands;
     for (const e of this.events) e.req = h === 'B' || e.hand === h;
+    // Switching hands mid-song: notes of the hand you now have to play that were already auto-played as backing
+    // (at the hit line, or just inside the follow-mode timing window) become playable again instead of being skipped.
+    if (this.sheet && this.events.length) {
+      const margin = this.settings.mode === 'follow' ? 0.4 * (this.sheet.bpm / 60) * this.settings.speed : 0;
+      for (const e of this.events) if (e.state === 'auto' && e.req && e.t >= this.pos - margin - 1e-6) { e.state = 'pending'; e.grade = null; }
+      this.waiting = false; // re-evaluated on the next frame
+    }
   }
 
   get total() { return this.events.filter((e) => e.req).length; }
@@ -39,6 +46,8 @@ export class Player {
   get stars() { const a = this.accuracy; return a >= 0.95 ? 5 : a >= 0.85 ? 4 : a >= 0.7 ? 3 : a >= 0.5 ? 2 : a > 0 ? 1 : 0; }
   get bps() { return (this.sheet.bpm / 60) * this.settings.speed; }
 
+  /** Set (or clear with null) the practice loop, in beats. */
+  setLoop(a, b) { this.loop = a != null && b != null && b - a >= 1 ? { a, b } : null; }
   start() { if (this.finished) { this.reset(); } this.running = true; this.synth?.resume(); }
   pause() { this.running = false; }
   restart() { this.reset(); this.running = true; }
@@ -62,6 +71,10 @@ export class Player {
       for (const e of this.events) {
         if (e.req && e.state === 'pending' && this.pos - e.t > win) this.grade(e, 'missed');
       }
+    }
+    if (this.loop && this.pos >= this.loop.b) { // A-B loop: jump back and make the section playable again
+      this.pos = this.loop.a; this.waiting = false; this.lastBeat = -99;
+      for (const e of this.events) if (e.t >= this.loop.a && e.t < this.loop.b) { e.state = 'pending'; e.grade = null; }
     }
     if (Math.floor(this.pos) > Math.floor(before) && this.pos !== before) this.onBeat(Math.floor(this.pos), Math.floor(this.pos) % (this.sheet.timeSig?.[0] || 4) === 0); // metronome tick on each beat that actually advanced
     if (this.pos > this.sheet.duration + 1) { this.running = false; this.finished = true; this.onFinish(this); }

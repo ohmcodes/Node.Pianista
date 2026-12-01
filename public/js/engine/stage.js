@@ -7,7 +7,7 @@ export const GRADE_COLORS = { perfect: '#22d3ee', good: '#4ade80', bad: '#fbbf24
 export class Stage {
   constructor(canvas, player) {
     this.c = canvas; this.g = canvas.getContext('2d'); this.p = player;
-    this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#2563eb', colorLB: '#c2410c', vfx: true, bg: true, bgStyle: 'aurora', hitFx: 'mix' };
+    this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', vfx: true, bg: true, bgStyle: 'aurora', hitFx: 'mix' };
     this.pressed = new Map(); this.held = new Map(); this.fx = []; this.parts = []; this.pops = [];
     this.lo = 48; this.hi = 83;
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
@@ -238,9 +238,10 @@ export class Stage {
       if (e.state === 'hit' || e.state === 'auto') { if (bottom < this.hitY + 4 && p.pos > e.t + e.d) continue; }
       const w = this.w.get(e.midi) * (isBlack(e.midi) ? 1 : 0.9); const x = this.x.get(e.midi) + (this.w.get(e.midi) - w) / 2;
       const col = this.color(e.hand, e.midi); const b = Math.min(bottom, this.hitY); const h = b - top;
-      g.globalAlpha = e.state === 'missed' ? 0.25 : e.req ? 1 : 0.45;
+      g.globalAlpha = e.state === 'missed' ? 0.4 : e.req ? 1 : 0.6;
       g.fillStyle = col; g.shadowColor = col; g.shadowBlur = e.req ? 12 : 0;
       g.beginPath(); g.roundRect(x, top, w, Math.max(h, 4), 6); g.fill(); g.shadowBlur = 0;
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; g.stroke(); // outline keeps dimmed / black-key notes readable on dark backgrounds
       if (this.opts.labels !== 'off' && w > 16 && h > 16) {
         g.fillStyle = 'rgba(5,10,25,.9)'; g.font = `600 ${Math.min(14, w * 0.5)}px system-ui`; g.textAlign = 'center';
         g.fillText(this.label(e.midi), x + w / 2, b - 5);

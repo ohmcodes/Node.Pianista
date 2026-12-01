@@ -13,7 +13,7 @@ export async function renderPlayer(view, id, opts = {}) {
   const meta = (await allItems()).find((s) => s.id === id);
   if (!meta) { view.innerHTML = '<p>Sheet not found. <a href="#/">Back to library</a></p>'; return null; }
   const sheet = await loadSheet(meta);
-  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, muteKeys: false, vfx: true, hitFx: 'mix', backingMode: 'other', bgStyle: 'aurora', volume: 0.8, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#2563eb', colorLB: '#c2410c', ...store.get().settings };
+  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, muteKeys: false, vfx: true, hitFx: 'mix', backingMode: 'other', bgStyle: 'aurora', volume: 0.8, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', ...store.get().settings };
   let metronome = false; // set by apply()
   if (S.bg === false) S.bgStyle = 'off'; // migrate the old on/off checkbox
 
@@ -30,6 +30,7 @@ export async function renderPlayer(view, id, opts = {}) {
         <div class="overlay" id="ov"><div class="box" id="ovb"></div></div></div>
       <div class="panel">
         <div class="row"><button class="primary" id="go">Start</button><button id="rs">Restart</button><button id="listen" title="Play the whole sheet by itself, no stopping">▶ Listen</button></div>
+        <div class="row" title="Repeat a hard part: press A at the start, B at the end"><button id="la" type="button">Loop A</button><button id="lb" type="button">Loop B</button><button id="lc" type="button">Clear</button><small class="muted" id="lt"></small></div>
         <label>Mode <select id="mode"><option value="wait">Wait for me</option><option value="follow">Play along</option></select></label>
         <label>Hands <select id="hands"><option value="B">Both</option><option value="R">Right (voice)</option><option value="L">Left (chords)</option></select></label>
         <label>Check <select id="check"><option value="pitch">Pitch</option><option value="rhythm">Rhythm only</option></select></label>
@@ -69,6 +70,11 @@ export async function renderPlayer(view, id, opts = {}) {
   const onFs = () => { if (!document.fullscreenElement) pl.classList.remove('pseudo'); setTimeout(() => stage.resize(), 100); };
   document.addEventListener('fullscreenchange', onFs);
   $('pp').onclick = () => $('go').click();
+  let loopA = null;
+  const loopText = () => { $('lt').textContent = player.loop ? `Looping beats ${player.loop.a.toFixed(1)}–${player.loop.b.toFixed(1)}` : loopA != null ? `A = ${loopA.toFixed(1)}, now press B` : ''; };
+  $('la').onclick = () => { loopA = Math.max(0, Math.floor(player.pos)); player.setLoop(null); loopText(); };
+  $('lb').onclick = () => { const b = Math.ceil(player.pos); if (loopA == null) loopA = 0; if (b - loopA < 1) { loopText(); return; } player.setLoop(loopA, b); loopText(); };
+  $('lc').onclick = () => { loopA = null; player.setLoop(null); loopText(); };
   $('mutedBadge').onclick = () => { S.muteKeys = false; $('muteKeys').checked = false; store.setSetting('muteKeys', false); apply(); };
   if (S.panelHidden) pl.classList.add('nopanel');
 

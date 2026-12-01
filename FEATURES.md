@@ -29,6 +29,8 @@
 - 8 hit-effect styles (sparks, ripples, fireworks, light beam, confetti, shockwave, stars, mix) scaled by Perfect/Good/Bad, red miss flash, combo milestone banner every 10
 - Backing selector (other hand / metronome / both / off); "Hear only my piano" now mutes everything the app plays (Listen still plays)
 - SoundFonts: free banks (Yamaha Disklavier Pro grand, Kawai upright, GeneralUser GS 128 instruments; Salamander grand with --all) via `npm run soundfonts`, plus upload your own .sf2 (kept on the device); used in the player, editor and composer. (Real VST plugins cannot run in a browser.)
+- Practice loop (A-B repeat), installable PWA with offline support (network-first service worker), generated icons
+- Settings apply live while playing (switching hands mid-song re-requests the notes of the hand you now play)
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 

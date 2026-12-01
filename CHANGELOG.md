@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.10.0 — Live settings
+- A-B loop, PWA manifest + service worker + icons, hands/mode changes apply instantly, readable dimmed notes with outlines, new black-key hand colors, unique header theme button id, sound picker layout.
+
 ## 0.9.0 — SoundFonts
 - Vendored SpessaSynth, SoundFont picker (player/editor/compose), fetch script + licenses manifest, real-time capture export for SoundFont mixes, muted badge (auto-mute is session-only), syntax test for all JS files.
 

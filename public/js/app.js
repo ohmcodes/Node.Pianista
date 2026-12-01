@@ -20,7 +20,7 @@ const ICONS = {
   sun: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   moon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
 };
-const modeEl = document.getElementById('mode');
+const modeEl = document.getElementById('themeBtn');
 const paintMode = () => { modeEl.innerHTML = root.dataset.theme === 'dark' ? ICONS.sun : ICONS.moon; };
 modeEl.onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; store.setPref('mode', root.dataset.theme); paintMode(); };
 paintMode();
@@ -47,6 +47,8 @@ document.getElementById('footer').innerHTML =
   `<div>${Object.entries(SITE.donate).map(([k, u]) => `<a href="${u}" target="_blank" rel="noopener">♥ ${k}</a>`).join('')}</div>` +
   `<div style="margin-top:8px">© ${new Date().getFullYear()} ${SITE.name} · <a href="${SITE.github}" target="_blank" rel="noopener">Source on GitHub</a> · MIT License</div>`;
 
+// installable + offline: network-first service worker (never serves stale code while online)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 initAccount(document.getElementById('acct'));
 syncNow();
 let cleanup = null;

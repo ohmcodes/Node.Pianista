@@ -109,3 +109,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .mutedbadge { position: absolute; left: 12px; top: 44px; z-index: 3; font-size: 12px; padding: 4px 10px; border-radius: 99px; background: color-mix(in srgb, var(--bg) 78%, #f87171 22%); border-color: #f87171; }
 .mutedbadge[hidden] { display: none; }
 .soundpick { display: flex; flex-direction: column; gap: 6px; }
+
+.soundpick { gap: 6px; }
+.soundpick label { width: 100%; } .soundpick select { flex: 1; min-width: 0; max-width: 62%; }
+.soundpick .row { align-items: center; gap: 6px; } .soundpick .row button { padding: 3px 10px; font-size: 12px; border-radius: 8px; }
+.soundpick .sf-msg { flex-basis: 100%; }
+.soundpick .sf-info { line-height: 1.35; }
+.panel label select, .panel label input[type="color"] { max-width: 62%; }
