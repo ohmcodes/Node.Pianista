@@ -35,7 +35,7 @@ export function compileSheet(src) {
   return {
     id: src.id, title: src.title, composer: src.composer, genre: src.genre, level: src.level,
     bpm: src.bpm, key: src.key, hands: tracks.map((t) => t.hand), tracks,
-    license: src.license, source: src.source || 'Node.Pianista starter pack', creator: src.creator || 'Node.Pianista',
+    license: src.license, source: src.source || 'Pianista starter pack', creator: src.creator || 'Pianista',
     minMidi: Math.min(...all.map((n) => n.midi)), maxMidi: Math.max(...all.map((n) => n.midi)),
     duration: round(Math.max(...all.map((n) => n.t + n.d))), noteCount: all.length,
   };

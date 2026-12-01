@@ -30,6 +30,9 @@ All client targets use `scripts/build-all.js`, which copies `/public` to `dist/a
 
 **itch.io:** upload the zip as an HTML project, tick "SharedArrayBuffer/fullscreen" as needed, set the viewport (e.g. 1280×800) and enable fullscreen. Microphone inside the itch iframe depends on itch granting `microphone` to the embed; if it is blocked, players can use the on-screen/PC/MIDI keyboard, or open the website. Sign-in with Google is not available inside itch (OAuth redirect); guest progress is local.
 
+## Media (token-saving: one command)
+`npm run media` starts the app in-process and drives it with Playwright (installed Edge/Chrome, no browser download). It writes `media-out/screens/*.png`, `media-out/video/pianista-demo.{mp4,gif}` (timed frames encoded by ffmpeg-static), `itch/{cover-630x500,banner-1920x1080,social-1280x640,icon-512}.png` + `itch/DESCRIPTION.md` (page text, tags, butler commands; features and changelog come from FEATURES.md / CHANGELOG.md), copies the gallery to `docs/media` and rewrites the marked blocks in README.md. Run it after features change; `--only screens,video,itch,readme` or `--no-video` for partial runs. Upload the mp4 to YouTube and paste the link on the itch page.
+
 ## Server config
 See `.env.example`. Production: `NODE_ENV=production`, `HTTPS=0`, `TRUST_PROXY=1`, `PUBLIC_URL=https://pianista.ohmcodes.com`. CORS allows itch.io, `app://`, `https://localhost` (Capacitor) and `PUBLIC_URL`.
 

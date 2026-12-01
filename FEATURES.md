@@ -34,6 +34,9 @@
 - Piano roll view controls: size 60/65/75/80/100%, key range 88/61/49/37, pan (hand tool, Space-drag, middle mouse), ctrl+wheel and pinch zoom, Fit to notes
 - PC keyboard as a piano (player, editor, composer) and Web MIDI keyboards; **Step input** (type notes with keys/MIDI), record to a track from PC keys or MIDI
 - Builds: itch.io HTML5 zip, Windows portable .exe (Electron), Android debug APK (Capacitor), all talking to pianista.ohmcodes.com
+- PC keyboard in 3 rows (low Z-M, mid A-J, high Q-U, Shift = sharp) or the classic 2-row layout with black keys; on-screen octave announcement for [ ] and a live octave readout
+- Piano-roll keyboard shows every key letter and grows with Size (60-200%)
+- Media automation: `npm run media` regenerates screenshots, demo video + GIF, itch.io cover/banner/page text and the README gallery from the live app
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 

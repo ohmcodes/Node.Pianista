@@ -23,4 +23,5 @@ Web (https://pianista.ohmcodes.com, port **3019**), itch.io HTML5, Electron (Win
 - Harvester (`scripts/harvest/`) runs separately (daily, incremental) and must never block app work.
 - Donation links + GitHub URL come from `functions/config.js` (see memory `donation-links`).
 - Env for packaging: `JAVA_HOME=C:\Java\jdk-17.0.21+9`, `ANDROID_HOME=C:\Users\ohmco\AppData\Local\Android\Sdk`.
+- Marketing media: `npm run media` regenerates screenshots/video/itch assets/README gallery; run it instead of hand-editing media after UI changes. Builds: `npm run build:itch|electron|apk`.
 - Token-saving: use `npm run build:sheets`, `npm run harvest`, `npm run media` instead of regenerating assets by hand.

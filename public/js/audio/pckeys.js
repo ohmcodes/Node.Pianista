@@ -1,25 +1,59 @@
 // Computer-keyboard piano + Web MIDI keyboard input, shared by the player, editor and composer.
-// PC layout (by physical key, so it works on any keyboard language): lower row Z..M = C3..B3, upper row Q..U = C4..B4, ] / [ shift the octave.
+// Layouts (by physical key, so any keyboard language works):
+//   "rows"  : three octaves  low  Z X C V B N M | mid  A S D F G H J | high  Q W E R T Y U   (white keys; hold Shift = sharp)
+//   "piano" : two rows with black keys  Z S X D C V G B H N J M , L . ; /  and  Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P
+// [ and ] shift every row one octave down / up; the current octave is announced on screen.
+import { store } from '../ui/store.js';
+
+const WHITE = [0, 2, 4, 5, 7, 9, 11];
+const ROWS = [['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM'], ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ'], ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU']];
 const LOWER = ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma', 'KeyL', 'Period', 'Semicolon', 'Slash'];
 const UPPER = ['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI', 'Digit9', 'KeyO', 'Digit0', 'KeyP'];
-const MAP = new Map([...LOWER.map((c, i) => [c, i]), ...UPPER.map((c, i) => [c, i + 12])]);
-export const KEYBOARD_HINT = 'PC keys: Z S X D C V G B H N J M = C D E F… (low row), Q 2 W 3 E R 5 T 6 Y 7 U (high row). [ ] change octave.';
+const ROWS_MAP = new Map(ROWS.flatMap((row, r) => row.map((c, i) => [c, r * 12 + WHITE[i]])));
+const PIANO_MAP = new Map([...LOWER.map((c, i) => [c, i]), ...UPPER.map((c, i) => [c, i + 12])]);
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const nm = (m) => NAMES[m % 12] + (Math.floor(m / 12) - 1);
 
-/** @returns unbind(). cb: {onDown(midi), onUp(midi), onOctave?(base)} */
-export function bindComputerKeyboard(cb, { base = 48 } = {}) {
-  let oct = base; const down = new Map(); // physical key -> midi it started (survives octave changes)
+export const getLayout = () => store.get().settings.kbLayout || 'rows';
+export const describe = (base, layout = getLayout()) => layout === 'rows' ? `Low Z–M = ${nm(base)} · Mid A–J = ${nm(base + 12)} · High Q–U = ${nm(base + 24)}  (Shift = sharp)` : `Z-row = ${nm(base)} · Q-row = ${nm(base + 12)}`;
+
+let toastEl, toastT;
+export function toast(text) {
+  toastEl ||= Object.assign(document.createElement('div'), { className: 'kbtoast', role: 'status' }); if (!toastEl.isConnected) document.body.append(toastEl);
+  toastEl.textContent = text; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1900);
+}
+
+/** @returns unbind(). cb: {onDown(midi), onUp(midi), onOctave?(base)}. layout: 'rows' | 'piano' | () => layout */
+export function bindComputerKeyboard(cb, { base = 48, layout = getLayout } = {}) {
+  let oct = base; const down = new Map(); // physical key -> midi it started (survives octave / shift changes)
+  const lay = () => (typeof layout === 'function' ? layout() : layout);
   const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
   const kd = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || typing()) return;
-    if (e.code === 'BracketRight' || e.code === 'BracketLeft') { oct = Math.max(12, Math.min(84, oct + (e.code === 'BracketRight' ? 12 : -12))); cb.onOctave?.(oct); return; }
-    const off = MAP.get(e.code); if (off === undefined || e.repeat || down.has(e.code)) return;
-    const m = oct + off; if (m < 21 || m > 108) return;
+    if (e.code === 'BracketRight' || e.code === 'BracketLeft') {
+      oct = Math.max(12, Math.min(84, oct + (e.code === 'BracketRight' ? 12 : -12))); cb.onOctave?.(oct); toast(`Octave ${e.code === 'BracketRight' ? '▲' : '▼'}  ${describe(oct, lay())}`); e.preventDefault(); return;
+    }
+    const map = lay() === 'rows' ? ROWS_MAP : PIANO_MAP; const off = map.get(e.code);
+    if (off === undefined || e.repeat || down.has(e.code)) return;
+    const m = oct + off + (lay() === 'rows' && e.shiftKey ? 1 : 0); if (m < 21 || m > 108) return;
     down.set(e.code, m); e.preventDefault(); cb.onDown(m);
   };
   const ku = (e) => { const m = down.get(e.code); if (m === undefined) return; down.delete(e.code); cb.onUp(m); };
   const blur = () => { for (const m of down.values()) cb.onUp(m); down.clear(); };
   addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', blur);
-  return () => { blur(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', blur); };
+  return Object.assign(() => { blur(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', blur); }, { octave: () => oct });
+}
+
+/** Panel widget: layout select + live octave readout. Place keyboardPanelHtml() in a view, then bindKeyboardPanel(root, callbacks). */
+export const keyboardPanelHtml = () => `<div class="kbpanel"><label>PC keys <select class="kb-layout"><option value="rows">3 rows: low / mid / high</option><option value="piano">2 rows with black keys</option></select></label>
+  <small class="muted kb-oct"></small><small class="muted">[ ] = octave down / up</small><small class="muted kb-midi"></small></div>`;
+
+export function bindKeyboardPanel(root, cb, { base = 48 } = {}) {
+  const sel = root.querySelector('.kb-layout'), oct = root.querySelector('.kb-oct'); sel.value = getLayout();
+  let unbind; const paint = () => { oct.textContent = describe(unbind?.octave?.() ?? base, sel.value); };
+  unbind = bindComputerKeyboard({ ...cb, onOctave: (o) => { cb.onOctave?.(o); paint(); } }, { base, layout: () => sel.value });
+  sel.onchange = () => { store.setSetting('kbLayout', sel.value); paint(); toast(describe(unbind.octave(), sel.value)); }; paint();
+  return unbind;
 }
 
 /** Web MIDI input (USB / Bluetooth keyboards; Chrome, Edge, Android). Hot-plug aware. @returns unbind(). */

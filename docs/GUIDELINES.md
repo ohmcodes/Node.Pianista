@@ -32,3 +32,6 @@
 - **Input is one module** (`audio/pckeys.js`): PC keys map by physical `event.code` (works on any keyboard language) and ignore typing in form fields; MIDI is hot-plug aware. Both feed the same keyDown/keyUp callbacks as touch, so highlighting, sound, mute and recording behave identically.
 - **Electron uses a custom secure scheme** (`app://pianista`) because `file://` cannot load ES modules or register service workers; the protocol handler rejects path traversal.
 - **Capacitor 6 on purpose**: v7+ requires JDK 21, the project's toolchain is JDK 17.
+- **Demo video = timed JPEG frames**, not Playwright's recordVideo (which downloads its own ffmpeg). Frames carry real timestamps in an ffmpeg concat list, so playback speed matches what happened even though capture fps varies (~24).
+- **Overlays used for shots must be removed** (`#shotOverlay`): the app is a single page, so a fixed-position node survives `goto('#/...')` and ends up in every later screenshot.
+- **Three-row PC keyboard** keeps white keys on letter rows and uses Shift for sharps because the classic layout steals the S D G H J keys the user wants as the middle octave. Both layouts remain selectable.

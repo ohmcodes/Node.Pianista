@@ -3,7 +3,7 @@
 // Step input: a cursor that keyboard / MIDI note presses write into (see ui/editor.js).
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const isBlack = (m) => [1, 3, 6, 8, 10].includes(m % 12);
-export const GUTTER = 44, BASE_ROW = 16;
+export const BASE_GUTTER = 44, BASE_ROW = 16;
 export const RANGES = { 88: [21, 108], 61: [36, 96], 49: [36, 84], 37: [48, 84] }; // A0-C8, C2-C7, C2-C6, C3-C6
 
 export class Roll {
@@ -32,6 +32,7 @@ export class Roll {
   destroy() { removeEventListener('keydown', this.keyH); removeEventListener('keyup', this.keyU); removeEventListener('pointerup', this.up); removeEventListener('pointercancel', this.up); }
 
   get row() { return BASE_ROW * this.scale; }
+  get gutterW() { return Math.round(BASE_GUTTER * Math.max(1, this.scale) * (this.scale > 1 ? 1.15 : 1)); }
   get ppb() { return this.opts.ppb * this.scale; }
   get keyCount() { return this.hi - this.lo + 1; }
   track(key) { return this.lesson.tracks.find((t) => (t.id ?? t.hand) === key) || this.lesson.tracks[0]; }
@@ -55,7 +56,7 @@ export class Roll {
   resize() {
     const end = Math.max(this.opts.beats, Math.ceil(Math.max(0, ...this.all().map(({ n }) => n.t + n.d)) / 4) * 4 + 8);
     this.cv.width = Math.ceil(end * this.ppb); this.cv.height = Math.ceil(this.keyCount * this.row);
-    this.gut.width = GUTTER; this.gut.height = this.cv.height;
+    this.gut.width = this.gutterW; this.gut.height = this.cv.height;
     this.draw();
   }
 
@@ -79,7 +80,7 @@ export class Roll {
     if (e.ctrlKey || e.metaKey) { // ctrl+wheel = horizontal zoom, anchored at the pointer
       e.preventDefault(); const before = this.pos(e).beat; const f = e.deltaY < 0 ? 1.12 : 1 / 1.12;
       this.opts.ppb = Math.min(260, Math.max(16, this.opts.ppb * f)); this.cb.onZoom?.(this.opts.ppb); this.resize();
-      const r = this.cv.getBoundingClientRect(); this.scroll.scrollLeft = before * this.ppb - (e.clientX - r.left) + GUTTER * 0;
+      const r = this.cv.getBoundingClientRect(); this.scroll.scrollLeft = before * this.ppb - (e.clientX - r.left) ;
     } else if (e.shiftKey) { e.preventDefault(); this.scroll.scrollLeft += e.deltaY; }
   }
 
@@ -155,14 +156,22 @@ export class Roll {
     }
     if (this.cursor != null) { g.fillStyle = '#34d399'; g.fillRect(this.cursor * ppb, 0, 2, H); g.fillRect(this.cursor * ppb - 4, 0, 10, 3); }
     if (this.playhead != null) { g.fillStyle = '#fbbf24'; g.fillRect(this.playhead * ppb, 0, 2, H); }
-    // gutter (sticky left): keyboard labels
-    const gg = this.gut.getContext('2d'); gg.clearRect(0, 0, GUTTER, H);
-    gg.fillStyle = col('--bg', '#070b16'); gg.fillRect(0, 0, GUTTER, H);
-    for (let m = this.hi; m >= this.lo; m--) {
-      const y = (this.hi - m) * row;
-      gg.fillStyle = isBlack(m) ? '#1e293b' : '#cbd5e1'; gg.fillRect(0, y, GUTTER, Math.max(1, row - 1));
-      gg.fillStyle = isBlack(m) ? '#94a3b8' : '#334155'; gg.font = `${fs}px system-ui`;
-      if (!isBlack(m) && (row >= 10 || m % 12 === 0)) gg.fillText(NAMES[m % 12] + (Math.floor(m / 12) - 1), 4, y + row - Math.max(2, row * 0.28));
+    // gutter (sticky left): a real keyboard - white keys with letters, black keys (narrower) with sharp names; grows with Size
+    const GW = this.gutterW, gg = this.gut.getContext('2d'); gg.clearRect(0, 0, GW, H);
+    gg.fillStyle = col('--bg', '#070b16'); gg.fillRect(0, 0, GW, H);
+    const lfs = Math.max(8, Math.min(24, row * 0.68));
+    for (let m = this.hi; m >= this.lo; m--) { // white keys first
+      if (isBlack(m)) continue; const y = (this.hi - m) * row;
+      gg.fillStyle = '#e2e8f0'; gg.fillRect(0, y, GW, Math.max(1, row - 1));
+      gg.fillStyle = m % 12 === 0 ? '#0f172a' : '#475569'; gg.font = `${m % 12 === 0 ? '700' : '600'} ${lfs}px system-ui`; gg.textBaseline = 'middle';
+      gg.fillText(NAMES[m % 12] + (m % 12 === 0 || row >= 12 ? Math.floor(m / 12) - 1 : ''), 5, y + row / 2 + 0.5);
     }
+    for (let m = this.hi; m >= this.lo; m--) { // black keys on top
+      if (!isBlack(m)) continue; const y = (this.hi - m) * row, bw = GW * 0.66;
+      gg.fillStyle = '#111827'; gg.fillRect(0, y + 0.5, bw, Math.max(2, row - 1));
+      if (row >= 11) { gg.fillStyle = '#cbd5e1'; gg.font = `600 ${Math.max(7, lfs * 0.8)}px system-ui`; gg.fillText(NAMES[m % 12], 4, y + row / 2 + 0.5); }
+    }
+    gg.textBaseline = 'alphabetic';
+    gg.fillStyle = 'rgba(0,0,0,.35)'; gg.fillRect(GW - 1, 0, 1, H);
   }
 }

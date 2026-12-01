@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.12.0 — Media automation
+- `npm run media` (Playwright + ffmpeg-static): screenshots (desktop/light/phone), demo mp4 + gif, itch cover/banner/social images, itch DESCRIPTION.md with butler commands, README gallery + features sync. 3-row PC keyboard + octave toast, lettered/zoomable roll keyboard.
+
 ## 0.11.0 — Packaging + input
 - itch zip / Electron portable exe / Android APK builds, Caddy sample, developer + user docs; piano-roll size/keys/pan/zoom; PC keyboard + MIDI input everywhere; step input.
 

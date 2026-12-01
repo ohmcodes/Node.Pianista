@@ -7,7 +7,7 @@ import { Mic } from '../mic/mic.js';
 import { finalizeLesson, blankLesson } from '../shared/lesson.js';
 import { store } from './store.js';
 import { RANGES } from '../editor/roll.js';
-import { bindComputerKeyboard, bindMidi, KEYBOARD_HINT } from '../audio/pckeys.js';
+import { bindKeyboardPanel, bindMidi, keyboardPanelHtml } from '../audio/pckeys.js';
 import { esc } from './library.js';
 
 const COLORS = ['#38bdf8', '#f59e0b', '#34d399', '#fb7185', '#a78bfa', '#fbbf24'];
@@ -30,16 +30,17 @@ export async function renderCompose(view, id) {
   <div class="comp">
     <div class="tracks panel" id="tracks"></div>
     <div style="min-width:0"><div class="ed-tools row"><label class="inl">Snap <select id="snap"><option value="1">1 beat</option><option value="0.5">1/2</option><option value="0.25" selected>1/4</option><option value="0.125">1/8</option></select></label>
-      <label class="inl">Size <select id="rsize"><option value="0.6">60%</option><option value="0.65">65%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="1" selected>100%</option></select></label>
+      <label class="inl">Size <select id="rsize"><option value="0.6">60%</option><option value="0.65">65%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
     <label class="inl">Keys <select id="rkeys"><option value="88">88 (A0–C8)</option><option value="61" selected>61 (C2–C7)</option><option value="49">49 (C2–C6)</option><option value="37">37 (C3–C6)</option></select></label>
     <button id="rpan" type="button" title="Hand tool: drag to pan (or hold Space, or middle mouse). Ctrl+wheel or pinch = zoom, Shift+wheel = sideways">✋ Pan</button><button id="rfit" type="button" title="Scroll to your notes">Fit</button>
       <label class="inl">Zoom <input id="zoom" type="range" min="24" max="160" value="56"></label>
       <label class="inl">Record from <select id="src"><option value="both">Mic + MIDI keyboard</option><option value="mic">Microphone</option><option value="midi">MIDI keyboard</option><option value="keys">PC keyboard</option></select></label>
-      <small class="muted" id="msg"></small><small class="muted" id="midistat"></small></div>
+      <small class="muted" id="msg"></small></div>
       ${soundPickerHtml()}
-      <div id="roll" class="rollwrap"></div></div>
+      <div id="roll" class="rollwrap"></div>
+      ${keyboardPanelHtml()}</div>
   </div>
-  <p class="muted" style="font-size:13px">${KEYBOARD_HINT} Zoom: ctrl+wheel or pinch · pan: ✋ button, Space-drag or middle mouse. Click the grid to add notes to the <b>selected track</b>. <b>Record</b> counts in 4 beats, then captures what you play on the mic / MIDI keyboard into the selected track (quantized to the snap). <b>Make lesson</b> merges tracks into a right-hand / left-hand practice sheet you can edit, practice and share.</p>`;
+  <p class="muted" style="font-size:13px">Keyboard layout and octave are in the Keys box below. Zoom: ctrl+wheel or pinch · pan: ✋ button, Space-drag or middle mouse. Click the grid to add notes to the <b>selected track</b>. <b>Record</b> counts in 4 beats, then captures what you play on the mic / MIDI keyboard into the selected track (quantized to the snap). <b>Make lesson</b> merges tracks into a right-hand / left-hand practice sheet you can edit, practice and share.</p>`;
   const $ = (q) => view.querySelector('#' + q);
   const msg = (t) => { $('msg').textContent = t; };
   bindSoundPicker(view.querySelector('.soundpick'));
@@ -134,8 +135,8 @@ export async function renderCompose(view, id) {
   const kHolds = new Map();
   const kDown = (m) => { kHolds.get(m)?.release(); kHolds.set(m, synth.hold(m, 0.85, cur().instrument)); if (rec?.keys) rec.on(m); };
   const kUp = (m) => { kHolds.get(m)?.release(); kHolds.delete(m); if (rec?.keys) rec.off(m); };
-  const unKeys = bindComputerKeyboard({ onDown: kDown, onUp: kUp });
-  const unMidi = bindMidi({ onDown: kDown, onUp: kUp }, (names) => { $('midistat').textContent = names === null ? 'MIDI: not supported in this browser' : names.length ? 'MIDI: ' + names.join(', ') : ''; });
+  const unKeys = bindKeyboardPanel(view.querySelector('.kbpanel'), { onDown: kDown, onUp: kUp });
+  const unMidi = bindMidi({ onDown: kDown, onUp: kUp }, (names) => { view.querySelector('.kb-midi').textContent = names === null ? 'MIDI: not supported in this browser' : names.length ? 'MIDI: ' + names.join(', ') : ''; });
 
   // save / export
   const save = () => { if (!p.id) p.id = `proj-${Date.now().toString(36)}`; p.title = $('title').value.trim() || 'Untitled'; store.saveProject(structuredClone(p)); msg('Project saved on this device'); };

@@ -6,7 +6,7 @@ import { synth } from '../audio/shared.js';
 import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { store } from './store.js';
 import { RANGES } from '../editor/roll.js';
-import { bindComputerKeyboard, bindMidi, KEYBOARD_HINT } from '../audio/pckeys.js';
+import { bindKeyboardPanel, bindMidi, keyboardPanelHtml } from '../audio/pckeys.js';
 import { api, auth } from '../api.js';
 import { allItems, loadSheet, esc } from './library.js';
 
@@ -46,7 +46,7 @@ export async function renderEditor(view, id) {
     <label class="inl">Draw with <select id="hand"><option value="R">Right hand (blue)</option><option value="L">Left hand (orange)</option></select></label>
     <label class="inl">Snap <select id="snap"><option value="1">1 beat</option><option value="0.5">1/2</option><option value="0.25" selected>1/4</option><option value="0.125">1/8</option></select></label>
     <label class="inl">Zoom <input id="zoom" type="range" min="24" max="160" value="64"></label>
-    <label class="inl">Size <select id="rsize"><option value="0.6">60%</option><option value="0.65">65%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="1" selected>100%</option></select></label>
+    <label class="inl">Size <select id="rsize"><option value="0.6">60%</option><option value="0.65">65%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
     <label class="inl">Keys <select id="rkeys"><option value="88">88 (A0–C8)</option><option value="61" selected>61 (C2–C7)</option><option value="49">49 (C2–C6)</option><option value="37">37 (C3–C6)</option></select></label>
     <button id="rpan" type="button" title="Hand tool: drag to pan (or hold Space, or middle mouse). Ctrl+wheel or pinch = zoom, Shift+wheel = sideways">✋ Pan</button><button id="rfit" type="button" title="Scroll to your notes">Fit</button>
     <label class="inl"><input id="letters" type="checkbox" checked> Letters</label>
@@ -54,10 +54,11 @@ export async function renderEditor(view, id) {
     <label class="inl">Length <select id="steplen"><option value="4">whole</option><option value="2">1/2</option><option value="1" selected>1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option></select></label>
     <label class="inl">Lyric <input id="lyric" maxlength="24" placeholder="select a note" style="width:130px" disabled></label>
     ${soundPickerHtml()}<button id="clear">Clear all</button><button id="del">Delete sheet</button>
-    <small class="muted" id="count"></small><small class="muted" id="midistat"></small>
+    <small class="muted" id="count"></small>
   </div>
   <div id="roll" class="rollwrap"></div>
-  <p class="muted" style="font-size:13px">${KEYBOARD_HINT} Zoom: ctrl+wheel or pinch · pan: ✋ button, Space-drag or middle mouse. Click empty grid to add a note · drag to move · drag the right edge to resize · right-click or Delete to remove. Notes in the <b>blue</b> track are the right-hand (voice/melody), <b>orange</b> the left-hand (chords/bass).</p>
+  ${keyboardPanelHtml()}
+  <p class="muted" style="font-size:13px">Keyboard layout and octave are in the Keys box below. Zoom: ctrl+wheel or pinch · pan: ✋ button, Space-drag or middle mouse. Click empty grid to add a note · drag to move · drag the right edge to resize · right-click or Delete to remove. Notes in the <b>blue</b> track are the right-hand (voice/melody), <b>orange</b> the left-hand (chords/bass).</p>
   <div class="panel" id="sharebox" style="display:none;margin-top:10px">
     <b>Share to community</b>
     <label>License <select id="lic">${opt(SHARE_LICENSES, SHARE_LICENSES.includes(lesson.license) ? lesson.license : 'CC0')}</select></label>
@@ -118,8 +119,8 @@ export async function renderEditor(view, id) {
     else if (e.code === 'Backspace') { e.preventDefault(); roll.cursor = Math.max(0, (roll.cursor ?? 0) - stepLen()); const tr = roll.track(roll.opts.hand); tr.notes = tr.notes.filter((n) => Math.abs(n.t - roll.cursor) > 0.001); roll.resize(); count(); }
   };
   addEventListener('keydown', stepKeys);
-  const unKeys = bindComputerKeyboard({ onDown: kDown, onUp: kUp });
-  const unMidi = bindMidi({ onDown: kDown, onUp: kUp }, (names) => { $('midistat').textContent = names === null ? 'MIDI: not supported in this browser' : names.length ? 'MIDI: ' + names.join(', ') : 'MIDI: no keyboard found'; });
+  const unKeys = bindKeyboardPanel(view.querySelector('.kbpanel'), { onDown: kDown, onUp: kUp });
+  const unMidi = bindMidi({ onDown: kDown, onUp: kUp }, (names) => { view.querySelector('.kb-midi').textContent = names === null ? 'MIDI: not supported in this browser' : names.length ? 'MIDI: ' + names.join(', ') : 'MIDI: no keyboard found'; });
 
   // preview playback with moving playhead
   let player = null, raf = 0;

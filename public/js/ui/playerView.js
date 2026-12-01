@@ -4,7 +4,7 @@ import { synth } from '../audio/shared.js';
 import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { Mic } from '../mic/mic.js';
 import { store } from './store.js';
-import { bindComputerKeyboard, bindMidi, KEYBOARD_HINT } from '../audio/pckeys.js';
+import { bindKeyboardPanel, bindMidi, keyboardPanelHtml } from '../audio/pckeys.js';
 import { api, auth } from '../api.js';
 import { loadIndex, allItems, loadSheet, esc } from './library.js';
 
@@ -39,7 +39,7 @@ export async function renderPlayer(view, id, opts = {}) {
         <label>Speed <input id="speed" type="range" min="0.4" max="1.5" step="0.05"><b id="sv"></b></label>
         <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05"></label>
         ${soundPickerHtml()}
-        <small class="muted">${KEYBOARD_HINT}</small><small class="muted" id="midistat"></small>
+        ${keyboardPanelHtml()}
         <label title="What the app plays for you while you practice">Backing <select id="backingMode"><option value="other">Other hand plays</option><option value="metronome">Metronome only</option><option value="both">Other hand + metronome</option><option value="off">Off</option></select></label>
         <small class="muted" id="backhint" style="margin-top:-6px"></small>
         <label title="Silences everything the app plays (keys, backing, metronome) so you only hear your own piano. Listen still plays.">Hear only my piano <input id="muteKeys" type="checkbox"></label>
@@ -142,8 +142,8 @@ export async function renderPlayer(view, id, opts = {}) {
   // PC keyboard + MIDI keyboard play like touch keys (visual highlight + sound unless muted)
   const pressed = (m) => { stage.held.set(m, (stage.held.get(m) || 0) + 1); keyDown(m); };
   const released = (m) => { const n = (stage.held.get(m) || 1) - 1; if (n <= 0) stage.held.delete(m); else stage.held.set(m, n); keyUp(m); };
-  const unKeys = bindComputerKeyboard({ onDown: pressed, onUp: released }, { base: Math.max(36, Math.floor(((stage.lo + stage.hi) / 2 - 12) / 12) * 12) });
-  const unMidi = bindMidi({ onDown: pressed, onUp: released }, (names) => { const el = view.querySelector('#midistat'); if (el) el.textContent = names === null ? 'MIDI keyboards: not supported in this browser (use Chrome/Edge)' : names.length ? 'MIDI: ' + names.join(', ') : 'MIDI: no keyboard found - plug one in'; });
+  const unKeys = bindKeyboardPanel(view.querySelector('.kbpanel'), { onDown: pressed, onUp: released }, { base: Math.max(36, Math.min(60, Math.round(((stage.lo + stage.hi) / 2 - 12) / 12) * 12)) });
+  const unMidi = bindMidi({ onDown: pressed, onUp: released }, (names) => { const el = view.querySelector('.kb-midi'); if (el) el.textContent = names === null ? 'MIDI keyboards: not supported in this browser (use Chrome/Edge)' : names.length ? 'MIDI: ' + names.join(', ') : 'MIDI: no keyboard found - plug one in'; });
 
   $('go').onclick = () => {
     if (player.demo) endDemo();
