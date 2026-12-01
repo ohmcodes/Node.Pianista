@@ -155,3 +155,12 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Pianista
+!.env.example
+public/sheets/harvested/
+public/sheets/index.json
+data/
+android/local.properties
+dist/
+media-out/

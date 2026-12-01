@@ -1,0 +1,18 @@
+// Local-first persistence (guest / localStorage). Server sync is layered on in the accounts phase.
+const KEY = 'pianista.v1';
+const blank = () => ({ progress: {}, ratings: {}, prefs: { mode: 'dark', accent: 'cyan' }, settings: {} });
+let data;
+try { data = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { data = blank(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* private mode */ } };
+
+export const store = {
+  get: () => data,
+  setPref(k, v) { data.prefs[k] = v; save(); },
+  setSetting(k, v) { data.settings[k] = v; save(); },
+  rate(id, n) { data.ratings[id] = n; save(); },
+  record(id, r) {
+    const p = data.progress[id] || { plays: 0, best: 0, stars: 0 };
+    p.plays++; p.best = Math.max(p.best, r.score); p.stars = Math.max(p.stars, r.stars); p.acc = Math.max(p.acc || 0, r.acc); p.lastAt = Date.now();
+    data.progress[id] = p; save();
+  },
+};

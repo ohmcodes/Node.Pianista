@@ -1,0 +1,58 @@
+import { store } from './store.js';
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LEVELS = ['beginner', 'intermediate', 'advanced', 'pro'];
+const PAGE = 60;
+let cache = null;
+
+export async function loadIndex() {
+  if (cache) return cache;
+  const r = await fetch('sheets/index.json', { cache: 'no-cache' });
+  cache = await r.json();
+  return cache;
+}
+
+export const starsHtml = (n, cls = '') => [1, 2, 3, 4, 5].map((i) => `<span class="${i <= n ? 'on' : ''} ${cls}" data-s="${i}">★</span>`).join('');
+
+export async function renderLibrary(view) {
+  const idx = await loadIndex();
+  const genres = [...new Set(idx.items.map((s) => s.genre))].sort();
+  view.innerHTML = `
+    <div class="toolbar">
+      <input id="q" placeholder="Search ${idx.count} sheets…">
+      <select id="g"><option value="">All genres</option>${genres.map((g) => `<option>${esc(g)}</option>`).join('')}</select>
+      <select id="l"><option value="">All levels</option>${LEVELS.map((l) => `<option>${l}</option>`).join('')}</select>
+      <select id="h"><option value="">Any hands</option><option value="R">Right hand</option><option value="L">Left hand</option></select>
+    </div>
+    <div id="hv" class="muted" style="font-size:12px;margin-bottom:10px"></div>
+    <div class="grid" id="grid"></div>
+    <div style="text-align:center;margin:18px"><button id="more">Load more</button></div>`;
+  const $ = (id) => view.querySelector('#' + id);
+  let shown = PAGE, list = [];
+  const draw = () => {
+    const q = $('q').value.toLowerCase(), g = $('g').value, l = $('l').value, h = $('h').value;
+    list = idx.items.filter((s) => (!g || s.genre === g) && (!l || s.level === l) && (!h || s.hands.includes(h)) &&
+      (!q || `${s.title} ${s.composer} ${s.genre}`.toLowerCase().includes(q)));
+    const st = store.get();
+    $('grid').innerHTML = list.slice(0, shown).map((s) => {
+      const p = st.progress[s.id]; const my = st.ratings[s.id] || 0;
+      return `<div class="card" data-id="${esc(s.id)}">
+        <h3>${esc(s.title)}</h3><small>${esc(s.composer)}</small>
+        <div><span class="chip lv">${esc(s.level)}</span><span class="chip">${esc(s.genre)}</span><span class="chip">${s.hands.join('+')}</span></div>
+        <div class="stars" data-id="${esc(s.id)}" title="Your rating">${starsHtml(my)}</div>
+        <small>${p ? `Best ${p.best} · ${'★'.repeat(p.stars)} · ${p.plays}×` : 'Not played yet'} · ${esc(s.license)}</small></div>`;
+    }).join('') || '<p class="muted">No sheets match.</p>';
+    $('more').style.display = list.length > shown ? '' : 'none';
+  };
+  ['q', 'g', 'l', 'h'].forEach((id) => { $(id).oninput = () => { shown = PAGE; draw(); }; });
+  $('more').onclick = () => { shown += PAGE; draw(); };
+  $('grid').onclick = (e) => {
+    const star = e.target.closest('.stars span');
+    if (star) { store.rate(star.parentElement.dataset.id, +star.dataset.s); draw(); e.stopPropagation(); return; }
+    const card = e.target.closest('.card'); if (card) location.hash = `#/play/${encodeURIComponent(card.dataset.id)}`;
+  };
+  draw();
+  fetch('/api/harvest/status').then((r) => r.json()).then((s) => {
+    $('hv').textContent = s.lastRun ? `Library auto-updates daily · last import ${new Date(s.lastRun).toLocaleString()} (+${s.added} new)` : 'Library auto-updates daily from free, licensed sources.';
+  }).catch(() => {});
+}

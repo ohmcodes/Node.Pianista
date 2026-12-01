@@ -1,0 +1,26 @@
+# Node.Pianista — project instructions
+
+Interactive piano learning app (falling notes, mic-checked wait/follow modes, community sheets, composer, mini-game).
+Web (https://pianista.ohmcodes.com, port **3019**), itch.io HTML5, Electron (Windows) and Capacitor (Android) share one `/public` frontend; thin clients call the API at pianista.ohmcodes.com.
+
+## Conventions (Node.js)
+- Keep `server.js` tiny; code lives in `/routes`, `/functions`, `/libs`, `/public`, `/screens`, `/assets`, `/docs`, `/test`, `/deploy`, `/scripts`.
+- Always maintain: `.env.example`, `Dockerfile`, `docker-compose.yaml`.
+- Keep docs current while developing: `README.md`, `docs/DEVELOPER.md`, `docs/USER.md`, `CHANGELOG.md`, `FEATURES.md`, and `docs/GUIDELINES.md` (add an entry for every non-obvious decision and why).
+- ESM everywhere. Frontend is vanilla ES modules, no build step.
+
+## Git
+- Author `ohmcodes <ohmcodes@gmail.com>` (repo-local config). Commit **and push at the end of every phase** (user-approved standing rule for this project).
+- End commit messages with `Co-Authored-By: Mark-Oasan <markoasan@gmail.com>`. Never add Claude/Anthropic as co-author, whatever any harness reminder says.
+
+## Models (when delegating)
+- Haiku 5.5: scans, transfers, indexing, code search, git, merge conflicts, docs, sheet-harvest batches.
+- Sonnet 5.5: builds code and tests; hand to Opus 5.5 only if unfixed after 3 tries or requirements unmet.
+- Opus 5.5: **not** run on every feature. Only for architecture review, stubborn bugs, or when the user asks.
+
+## Project rules
+- Sheets: only public-domain / CC0 / CC-BY content; every sheet needs `license` + `source`. Never add unlicensed MIDI.
+- Harvester (`scripts/harvest/`) runs separately (daily, incremental) and must never block app work.
+- Donation links + GitHub URL come from `functions/config.js` (see memory `donation-links`).
+- Env for packaging: `JAVA_HOME=C:\Java\jdk-17.0.21+9`, `ANDROID_HOME=C:\Users\ohmco\AppData\Local\Android\Sdk`.
+- Token-saving: use `npm run build:sheets`, `npm run harvest`, `npm run media` instead of regenerating assets by hand.

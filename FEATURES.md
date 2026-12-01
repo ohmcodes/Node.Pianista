@@ -1,0 +1,16 @@
+# Features
+
+## Done
+- Falling-notes player with on-screen keyboard (tap keys to play)
+- Wait-for-me and Play-along modes; Perfect / Good / Bad / Missed judging, combo, score, 1-5 star result
+- Microphone note detection (chords supported), device picker (PC / tablet / USB-C), sensitivity, rhythm-only check
+- Hands: both / right (voice) / left (chords); backing sound toggle
+- Toggles: letters / Do-Re-Mi / off, speed, key colors, hit effects
+- Built-in acoustic piano synth
+- Library: 15 starter sheets (public domain / original), search, genre/level/hands filters, personal star ratings, local progress
+- Dark/light theme with accent color dropdown
+- Help page, footer with GitHub + donation links
+- Daily incremental sheet harvester skeleton (no source adapters enabled yet)
+
+## Planned (see plan)
+Harvester adapters (>=100 free sheets), accounts (Google/itch/guest) + community sharing/comments, sheet editor + print/PDF, multi-track composer with MP3 export, mini-game + leaderboard, MIDI/MusicXML/audio import, SoundFont library, Electron/APK/itch builds, media automation.

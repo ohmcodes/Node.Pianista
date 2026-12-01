@@ -1,0 +1,121 @@
+import { Player } from '../engine/player.js';
+import { Stage, GRADE_COLORS } from '../engine/stage.js';
+import { Synth } from '../audio/synth.js';
+import { Mic } from '../mic/mic.js';
+import { store } from './store.js';
+import { loadIndex, esc } from './library.js';
+
+const synth = new Synth(); // shared across lessons so the AudioContext is created once
+
+export async function renderPlayer(view, id) {
+  const idx = await loadIndex();
+  const meta = idx.items.find((s) => s.id === id);
+  if (!meta) { view.innerHTML = '<p>Sheet not found. <a href="#/">Back to library</a></p>'; return null; }
+  const sheet = await (await fetch(`sheets/${meta.path}`)).json();
+  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, vfx: true, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', ...store.get().settings };
+
+  view.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
+      <div><a href="#/">← Library</a> &nbsp; <b>${esc(sheet.title)}</b> <span class="muted">${esc(sheet.composer)} · ${esc(sheet.level)} · ${sheet.hands.join('+')}</span></div>
+      <small class="muted">${esc(sheet.license)}</small></div>
+    <div class="player">
+      <div class="stagewrap" id="sw"><canvas id="cv"></canvas>
+        <div class="hud"><span id="score">0</span><span id="combo"></span><span id="status"></span></div>
+        <div class="overlay" id="ov"><div class="box" id="ovb"></div></div></div>
+      <div class="panel">
+        <div class="row"><button class="primary" id="go">Start</button><button id="rs">Restart</button></div>
+        <label>Mode <select id="mode"><option value="wait">Wait for me</option><option value="follow">Play along</option></select></label>
+        <label>Hands <select id="hands"><option value="B">Both</option><option value="R">Right (voice)</option><option value="L">Left (chords)</option></select></label>
+        <label>Check <select id="check"><option value="pitch">Pitch</option><option value="rhythm">Rhythm only</option></select></label>
+        <label>Notes <select id="labels"><option value="letters">Letters</option><option value="solfege">Do Re Mi</option><option value="off">Off</option></select></label>
+        <label>Speed <input id="speed" type="range" min="0.4" max="1.5" step="0.05"><b id="sv"></b></label>
+        <label>Backing sound <input id="backing" type="checkbox"></label>
+        <label>Hit effects <input id="vfx" type="checkbox"></label>
+        <label>Right color <input id="cR" type="color"></label>
+        <label>Left color <input id="cL" type="color"></label>
+        <hr style="border-color:var(--line);width:100%">
+        <label>Microphone <select id="dev"><option value="">Default</option></select></label>
+        <button id="mic">Enable microphone</button>
+        <label>Sensitivity <input id="sens" type="range" min="0" max="1" step="0.05"></label>
+        <div class="level"><i id="lvl"></i></div>
+        <small class="muted" id="micmsg">Or tap the on-screen keys.</small>
+      </div></div>`;
+  const $ = (q) => view.querySelector('#' + q);
+
+  const player = new Player(synth); player.load(sheet);
+  const stage = new Stage($('cv'), player); stage.setSheet(sheet); stage.resize();
+  const mic = new Mic();
+
+  const apply = () => {
+    player.applySettings({ mode: S.mode, hands: S.hands, check: S.check, speed: S.speed, backing: S.backing });
+    Object.assign(stage.opts, { labels: S.labels, vfx: S.vfx, colorR: S.colorR, colorL: S.colorL });
+    mic.sens = S.sens;
+    $('sv').textContent = S.speed.toFixed(2) + '×';
+  };
+  const bind = (id, key, type = 'value') => {
+    const el = $(id); el[type] = S[key];
+    el.oninput = el.onchange = () => { S[key] = type === 'checked' ? el.checked : (el.type === 'range' ? +el.value : el.value); store.setSetting(key, S[key]); apply(); };
+  };
+  bind('mode', 'mode'); bind('hands', 'hands'); bind('check', 'check'); bind('labels', 'labels'); bind('speed', 'speed');
+  bind('backing', 'backing', 'checked'); bind('vfx', 'vfx', 'checked'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('sens', 'sens');
+  apply();
+  mic.setRange(stage.lo, stage.hi);
+
+  const hud = () => {
+    const s = player.stats;
+    $('score').textContent = `Score ${s.score}`;
+    $('combo').textContent = s.combo > 1 ? `${s.combo} combo` : '';
+    $('status').textContent = player.waiting ? 'Play the highlighted keys' : player.running ? '' : 'Paused';
+  };
+  const ov = (html) => { $('ovb').innerHTML = html; $('ov').classList.toggle('show', !!html); };
+  ov(`<h2>${esc(sheet.title)}</h2><p class="muted">Press Start. Enable the microphone or tap the keys.</p>`);
+
+  player.onGrade = (e, g) => {
+    stage.burst(e.midi, GRADE_COLORS[g]); stage.press(e.midi, e.hand);
+    stage.pop(g.toUpperCase(), e.midi, GRADE_COLORS[g]);
+  };
+  player.onKey = (m, src) => stage.press(m, src === 'auto' ? 'L' : 'R');
+  player.onFinish = (p) => {
+    const r = { score: p.stats.score, stars: p.stars, acc: p.accuracy }; store.record(sheet.id, r);
+    const s = p.stats;
+    ov(`<h2>${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</h2><p>Score <b>${s.score}</b> · Accuracy ${(r.acc * 100) | 0}%</p>
+      <p><span style="color:${GRADE_COLORS.perfect}">Perfect ${s.perfect}</span> · <span style="color:${GRADE_COLORS.good}">Good ${s.good}</span> · <span style="color:${GRADE_COLORS.bad}">Bad ${s.bad}</span> · <span style="color:${GRADE_COLORS.missed}">Missed ${s.missed}</span></p>
+      <button class="primary" id="again">Play again</button>`);
+    $('again').onclick = () => { ov(''); player.restart(); $('go').textContent = 'Pause'; };
+    $('go').textContent = 'Start';
+  };
+  stage.onPress = (m) => player.noteOn(m, 'screen');
+
+  $('go').onclick = () => {
+    if (player.running) { player.pause(); $('go').textContent = 'Resume'; } else { ov(''); player.start(); $('go').textContent = 'Pause'; }
+  };
+  $('rs').onclick = () => { ov(''); player.restart(); $('go').textContent = 'Pause'; };
+
+  // microphone
+  const refreshDevices = async () => {
+    const devs = await Mic.devices();
+    $('dev').innerHTML = '<option value="">Default</option>' + devs.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Microphone')}</option>`).join('');
+  };
+  refreshDevices();
+  navigator.mediaDevices?.addEventListener?.('devicechange', refreshDevices); // plug in a USB-C mic -> shows up
+  mic.onNote = (m) => player.noteOn(m, 'mic');
+  mic.onBeat = () => { if (S.check === 'rhythm') player.noteOn(null, 'mic'); };
+  mic.onLevel = (v) => { $('lvl').style.width = Math.min(100, v * 600) + '%'; };
+  const startMic = async () => {
+    try {
+      await mic.start($('dev').value || undefined);
+      $('mic').textContent = 'Disable microphone'; $('micmsg').textContent = 'Listening… play your piano.';
+      if (S.backing) { S.backing = false; $('backing').checked = false; apply(); $('micmsg').textContent += ' (backing sound turned off to avoid feedback)'; }
+      refreshDevices();
+    } catch (e) { $('micmsg').textContent = 'Mic error: ' + e.message; }
+  };
+  $('mic').onclick = () => { if (mic.running) { mic.stop(); $('mic').textContent = 'Enable microphone'; $('micmsg').textContent = 'Mic off.'; } else startMic(); };
+  $('dev').onchange = () => { if (mic.running) startMic(); };
+
+  let last = performance.now(), raf;
+  const frame = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; player.update(dt); stage.draw(dt); hud(); raf = requestAnimationFrame(frame); };
+  raf = requestAnimationFrame(frame);
+  window.__pianista = { player, stage, mic, synth }; // debugging / tests
+
+  return () => { cancelAnimationFrame(raf); mic.stop(); player.pause(); };
+}

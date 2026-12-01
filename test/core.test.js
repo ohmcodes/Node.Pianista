@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { noteToMidi, parseTrack, compileSheet } from '../functions/notation.js';
+import { detectNotes, midiToFreq } from '../public/js/mic/detect.js';
+import src from '../scripts/sheets-src.js';
+
+test('noteToMidi', () => {
+  assert.equal(noteToMidi('C4'), 60); assert.equal(noteToMidi('A4'), 69); assert.equal(noteToMidi('F#3'), 54); assert.equal(noteToMidi('Bb2'), 46);
+});
+
+test('parseTrack handles chords, rests and fractions', () => {
+  const n = parseTrack('C4:1 R:1 E4+G4:1/2');
+  assert.deepEqual(n.map((x) => [x.t, x.midi]), [[0, 60], [2, 64], [2, 67]]);
+});
+
+test('all starter sheets compile with licenses', () => {
+  for (const s of src) {
+    const c = compileSheet(s);
+    assert.ok(c.license && c.noteCount > 0, s.id);
+    assert.ok(c.minMidi >= 21 && c.maxMidi <= 108, s.id);
+  }
+});
+
+// Build a fake FFT spectrum (dB) with peaks at the given notes.
+function spectrum(midis, sr = 48000, fft = 16384, level = -40) {
+  const db = new Float32Array(fft / 2).fill(-110); const hz = sr / fft;
+  for (const m of midis) { const i = Math.round(midiToFreq(m) / hz); db[i] = level; db[i - 1] = level - 20; db[i + 1] = level - 20; }
+  return db;
+}
+const range = Array.from({ length: 61 }, (_, i) => 36 + i);
+
+test('detects a single note', () => {
+  const a = detectNotes(spectrum([60]), 48000, 16384, range);
+  assert.deepEqual([...a.keys()], [60]);
+});
+test('detects a chord', () => {
+  const a = detectNotes(spectrum([60, 64, 67]), 48000, 16384, range);
+  assert.deepEqual([...a.keys()].sort(), [60, 64, 67]);
+});
+test('silence detects nothing', () => {
+  assert.equal(detectNotes(new Float32Array(8192).fill(-110), 48000, 16384, range).size, 0);
+});

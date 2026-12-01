@@ -1,0 +1,123 @@
+/** Lesson clock + judging. Modes: 'wait' (clock stops until required notes are played) and 'follow' (play-along). */
+export const GRADES = { perfect: 100, good: 60, bad: 20 };
+
+export class Player {
+  constructor(synth) {
+    this.synth = synth;
+    this.settings = { speed: 1, mode: 'wait', hands: 'B', backing: true, check: 'pitch', lookahead: 4 };
+    this.sheet = null; this.events = [];
+    this.onGrade = () => {}; this.onFinish = () => {}; this.onKey = () => {};
+    this.reset();
+  }
+
+  reset() {
+    this.pos = -2; this.running = false; this.finished = false; this.waiting = false;
+    this.heard = new Map(); this.lastAny = 0; this.waitStart = 0;
+    this.stats = { perfect: 0, good: 0, bad: 0, missed: 0, wrong: 0, score: 0, combo: 0, maxCombo: 0 };
+    for (const e of this.events) { e.state = 'pending'; e.grade = null; }
+  }
+
+  load(sheet) {
+    this.sheet = sheet;
+    this.events = sheet.tracks.flatMap((tr) => tr.notes.map((n) => ({ ...n, hand: tr.hand, state: 'pending', grade: null })))
+      .sort((a, b) => a.t - b.t || a.midi - b.midi);
+    this.applySettings({});
+    this.reset();
+  }
+
+  applySettings(patch) {
+    Object.assign(this.settings, patch);
+    const h = this.settings.hands;
+    for (const e of this.events) e.req = h === 'B' || e.hand === h;
+  }
+
+  get total() { return this.events.filter((e) => e.req).length; }
+  get accuracy() {
+    const s = this.stats; const t = this.total || 1;
+    return (s.perfect + s.good * 0.7 + s.bad * 0.3) / t;
+  }
+  get stars() { const a = this.accuracy; return a >= 0.95 ? 5 : a >= 0.85 ? 4 : a >= 0.7 ? 3 : a >= 0.5 ? 2 : a > 0 ? 1 : 0; }
+  get bps() { return (this.sheet.bpm / 60) * this.settings.speed; }
+
+  start() { if (this.finished) { this.reset(); } this.running = true; this.synth?.resume(); }
+  pause() { this.running = false; }
+  restart() { this.reset(); this.running = true; }
+
+  update(dt) {
+    if (!this.running || !this.sheet) return;
+    const adv = dt * this.bps;
+    const wait = this.settings.mode === 'wait';
+    if (wait) {
+      const next = this.events.find((e) => e.req && e.state === 'pending');
+      if (next && this.pos + adv >= next.t) {
+        this.pos = next.t;
+        if (!this.waiting) { this.waiting = true; this.waitStart = performance.now(); }
+        this.autoplay();
+        this.checkWait(next.t);
+      } else { this.waiting = false; this.pos += adv; this.autoplay(); }
+    } else {
+      this.pos += adv; this.autoplay();
+      const win = 0.4 * this.bps;
+      for (const e of this.events) {
+        if (e.req && e.state === 'pending' && this.pos - e.t > win) this.grade(e, 'missed');
+      }
+    }
+    if (this.pos > this.sheet.duration + 1) { this.running = false; this.finished = true; this.onFinish(this); }
+  }
+
+  // Non-required notes (other hand / backing) sound by themselves; required ones are the player's job.
+  autoplay() {
+    for (const e of this.events) {
+      if (e.t > this.pos) break;
+      if (e.state !== 'pending') continue;
+      if (!e.req) {
+        e.state = 'auto';
+        if (this.settings.backing) this.synth?.noteOn(e.midi, 0.6, e.d / this.bps);
+        this.onKey(e.midi, 'auto');
+      }
+    }
+  }
+
+  grade(e, g) {
+    e.state = g === 'missed' ? 'missed' : 'hit'; e.grade = g;
+    const s = this.stats; s[g]++;
+    if (g === 'missed' || g === 'bad') s.combo = g === 'bad' ? 0 : 0; else s.combo++;
+    if (g !== 'missed') s.score += Math.round(GRADES[g] * (1 + Math.floor(s.combo / 10) * 0.1));
+    s.maxCombo = Math.max(s.maxCombo, s.combo);
+    this.onGrade(e, g);
+  }
+
+  /** Input from mic / screen keys / MIDI. midi may be null for rhythm-only onsets. */
+  noteOn(midi, source = 'mic') {
+    if (!this.sheet) return;
+    const now = performance.now();
+    if (midi != null) { this.heard.set(midi, now); if (source !== 'mic') this.synth?.noteOn(midi, 0.8, 1); this.onKey(midi, source); }
+    this.lastAny = now;
+    if (!this.running) return;
+    if (this.settings.mode === 'wait') { if (this.waiting) this.checkWait(this.pos); return; }
+    // follow mode: match nearest pending required note in time
+    const rhythm = this.settings.check === 'rhythm' || midi == null;
+    let best = null; let bestDt = 1e9;
+    for (const e of this.events) {
+      if (!e.req || e.state !== 'pending') continue;
+      if (!rhythm && e.midi !== midi) continue;
+      const dt = Math.abs(this.pos - e.t) / this.bps;
+      if (dt < bestDt) { best = e; bestDt = dt; }
+    }
+    if (best && bestDt <= 0.4) this.grade(best, bestDt <= 0.1 ? 'perfect' : bestDt <= 0.22 ? 'good' : 'bad');
+    else if (midi != null) this.stats.wrong++;
+  }
+
+  checkWait(t) {
+    const group = this.events.filter((e) => e.req && e.state === 'pending' && Math.abs(e.t - t) < 0.02);
+    if (!group.length) return;
+    const since = this.waitStart - 400;
+    const rhythm = this.settings.check === 'rhythm';
+    const ok = rhythm ? this.lastAny >= since : group.every((e) => (this.heard.get(e.midi) ?? 0) >= since);
+    if (!ok) return;
+    const lat = performance.now() - this.waitStart;
+    const g = lat < 1500 ? 'perfect' : lat < 4000 ? 'good' : 'bad';
+    for (const e of group) this.grade(e, g);
+    this.waiting = false;
+  }
+}
