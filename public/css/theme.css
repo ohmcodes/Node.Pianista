@@ -2,9 +2,10 @@
   --accent: #22d3ee; --accent-ink: #04222a;
   --bg: #070b16; --panel: rgba(255,255,255,.04); --line: rgba(148,163,184,.18);
   --text: #e5ecf8; --muted: #8fa0bd; --stage: #0a1022; --stage2: #121b36;
-  --radius: 14px; font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  --radius: 14px; color-scheme: dark; font-family: Inter, "Segoe UI", system-ui, sans-serif;
 }
 :root[data-theme="light"] {
+  color-scheme: light;
   --bg: #f4f7fc; --panel: rgba(255,255,255,.85); --line: rgba(30,41,59,.14);
   --text: #0f172a; --muted: #5b6b86; --stage: #e8eefb; --stage2: #d5e0f7; --accent-ink: #fff;
 }
@@ -87,3 +88,9 @@ footer a { margin: 0 8px; }
 .trk.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .trk button { padding: 2px 8px; }
 @media (max-width: 860px) { .comp { grid-template-columns: 1fr; } }
+
+/* native dropdown popups ignore translucent backgrounds: give options a solid one so text stays readable */
+select, option, optgroup { background-color: var(--bg); color: var(--text); }
+select { background-color: color-mix(in srgb, var(--bg) 70%, var(--text) 6%); }
+option:checked, option:hover { background-color: var(--accent); color: var(--accent-ink); }
+dialog::backdrop { background: rgba(0, 0, 0, .55); }
