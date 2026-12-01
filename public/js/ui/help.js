@@ -22,6 +22,8 @@ export function renderHelp(view) {
     <li>Select a note to type a <b>lyric</b>. Lyrics show on the falling notes and in print.</li>
     <li><b>Print / PDF</b> makes an engraved staff sheet; choose "Save as PDF" in the print dialog.</li>
     <li><b>Share to community</b> (sign in first) publishes it for everyone; pick a license and confirm you have the right to share it.</li></ul>
+  <h2>Compose &amp; export</h2><ul><li><b>Compose</b>: add tracks, pick an instrument per track, click the grid to add notes. <b>Record</b> captures your playing (mic or MIDI keyboard) into the selected track. Export <b>MP3 / WAV / MIDI</b>, or <b>Make lesson</b> to practice and share it.</li></ul>
+  <h2>Playing on a tablet screen</h2><ul><li>Tap several keys at once for chords, hold a key to sustain it, slide a finger to glide. A USB / Bluetooth MIDI keyboard works too (Chrome/Edge).</li></ul>
   <h2>Full screen</h2><ul><li>Use the ⛶ button on the stage; ☰ hides or shows the settings panel.</li></ul>
   <h2>Progress &amp; ratings</h2><ul><li>Stars and best scores save on this device (guest). Click the stars on a sheet to rate it.</li></ul>
   <h2>Coming next</h2><p class="muted">Sheet editor, multi-track composer with MP3 export, mini-game leaderboard, import from MIDI/MusicXML/audio, accounts and community sharing. See FEATURES.md.</p>

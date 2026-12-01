@@ -103,7 +103,16 @@ export async function renderPlayer(view, id) {
     $('again').onclick = () => { ov(''); player.restart(); setGo('Pause'); };
     setGo('Start');
   };
-  stage.onPress = (m) => player.noteOn(m, 'screen');
+  // Touch / MIDI keyboard: multi-touch chords, notes sound while held (tablet-as-piano).
+  const holds = new Map();
+  const keyDown = (m) => { holds.get(m)?.release(); holds.set(m, synth.hold(m)); player.noteOn(m, 'held'); };
+  const keyUp = (m) => { holds.get(m)?.release(); holds.delete(m); };
+  stage.onPress = keyDown; stage.onRelease = keyUp;
+  let midiIn = null;
+  if (navigator.requestMIDIAccess) navigator.requestMIDIAccess().then((a) => {
+    midiIn = a; const hook = () => a.inputs.forEach((i) => { i.onmidimessage = (e) => { const [s, d1, d2] = e.data; const k = s & 0xf0; if (k === 0x90 && d2 > 0) { stage.held.set(d1, 1); keyDown(d1); } else if (k === 0x80 || (k === 0x90 && d2 === 0)) { stage.held.delete(d1); keyUp(d1); } }; });
+    hook(); a.onstatechange = hook;
+  }).catch(() => {});
 
   $('go').onclick = () => {
     if (player.running) { player.pause(); setGo('Resume'); } else { ov(''); player.start(); setGo('Pause'); }
@@ -151,5 +160,5 @@ export async function renderPlayer(view, id) {
   raf = requestAnimationFrame(frame);
   window.__pianista = { player, stage, mic, synth }; // debugging / tests
 
-  return () => { cancelAnimationFrame(raf); mic.stop(); player.pause(); document.removeEventListener('fullscreenchange', onFs); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  return () => { cancelAnimationFrame(raf); mic.stop(); player.pause(); document.removeEventListener('fullscreenchange', onFs); holds.forEach((h) => h.release()); midiIn?.inputs.forEach((i) => { i.onmidimessage = null; }); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
 }

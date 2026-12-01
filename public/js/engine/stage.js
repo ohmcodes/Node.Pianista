@@ -8,11 +8,24 @@ export class Stage {
   constructor(canvas, player) {
     this.c = canvas; this.g = canvas.getContext('2d'); this.p = player;
     this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', vfx: true, bg: true };
-    this.pressed = new Map(); this.parts = []; this.pops = [];
+    this.pressed = new Map(); this.held = new Map(); this.parts = []; this.pops = [];
     this.lo = 48; this.hi = 83;
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
-    canvas.addEventListener('pointerdown', (e) => this.pointer(e));
-    this.onPress = () => {};
+    this.onPress = () => {}; this.onRelease = () => {};
+    // Multi-touch: every finger/pointer is tracked by id, so chords and held notes work. Sliding a finger glides across keys.
+    this.fingers = new Map();
+    canvas.style.touchAction = 'none'; canvas.style.userSelect = 'none'; canvas.oncontextmenu = (e) => e.preventDefault();
+    canvas.addEventListener('pointerdown', (e) => {
+      const m = this.keyAt(e); if (m == null) return;
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic/inactive pointer */ } this.fingers.set(e.pointerId, m); this.down(m);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!this.fingers.has(e.pointerId)) return;
+      const m = this.keyAt(e, true), old = this.fingers.get(e.pointerId);
+      if (m != null && m !== old) { this.up(old, e.pointerId); this.fingers.set(e.pointerId, m); this.down(m); }
+    });
+    const end = (e) => { if (!this.fingers.has(e.pointerId)) return; this.up(this.fingers.get(e.pointerId), e.pointerId); this.fingers.delete(e.pointerId); };
+    canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('lostpointercapture', end);
   }
 
   setSheet(sheet) {
@@ -78,13 +91,16 @@ export class Stage {
   label(m) { return this.opts.labels === 'solfege' ? SOLFEGE[m % 12] : NAMES[m % 12]; }
   color(hand) { return hand === 'L' ? this.opts.colorL : this.opts.colorR; }
 
-  pointer(ev) {
+  down(m) { this.held.set(m, (this.held.get(m) || 0) + 1); this.onPress(m); }
+  up(m) { const n = (this.held.get(m) || 1) - 1; if (n <= 0) { this.held.delete(m); this.onRelease(m); } else this.held.set(m, n); }
+  /** Key under the pointer (keyboard area only; while dragging, anywhere below the hit line). */
+  keyAt(ev, dragging = false) {
     const r = this.c.getBoundingClientRect(); const x = ev.clientX - r.left, y = ev.clientY - r.top;
-    if (y < this.hitY) return;
+    if (y < this.hitY && !dragging) return null; if (y < this.hitY) return null;
     let hit = null;
     for (let m = this.lo; m <= this.hi; m++) if (isBlack(m) && x >= this.x.get(m) && x <= this.x.get(m) + this.w.get(m) && y < this.hitY + this.kh * 0.62) hit = m;
     if (hit == null) for (let m = this.lo; m <= this.hi; m++) if (!isBlack(m) && x >= this.x.get(m) && x < this.x.get(m) + this.w.get(m)) hit = m;
-    if (hit != null) this.onPress(hit);
+    return hit;
   }
 
   press(midi, hand) { this.pressed.set(midi, { until: performance.now() + 260, hand }); }
@@ -139,9 +155,9 @@ export class Stage {
     const now = performance.now();
     const keyDraw = (m, black) => {
       const x = this.x.get(m), w = this.w.get(m), h = black ? this.kh * 0.62 : this.kh;
-      const pr = this.pressed.get(m); const down = pr && pr.until > now;
+      const pr = this.pressed.get(m); const down = this.held.has(m) || (pr && pr.until > now);
       const want = p.waiting && p.events.some((e) => e.req && e.state === 'pending' && e.midi === m && Math.abs(e.t - p.pos) < 0.02);
-      g.fillStyle = down ? this.color(pr.hand) : want ? 'rgba(250,204,21,.85)' : black ? '#111827' : '#f1f5f9';
+      g.fillStyle = down ? this.color(pr?.hand || 'R') : want ? 'rgba(250,204,21,.85)' : black ? '#111827' : '#f1f5f9';
       g.fillRect(x, this.hitY, w, h);
       g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(x, this.hitY, w, h);
       if (this.opts.labels !== 'off' && (!black) && w > 16) {

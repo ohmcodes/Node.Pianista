@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0 — Compose + touch
+- Compose studio with MP3/WAV/MIDI export, instruments, recording; multi-touch/hold on-screen keyboard; Web MIDI input.
+
 ## 0.4.0 — Editor
 - Piano-roll sheet editor, staff engraver + print/PDF, community publish API, lyrics shown on falling notes, fullscreen + hide panel, HTTPS dev server for LAN microphone.
 

@@ -5,6 +5,7 @@ import { renderPlayer } from './ui/playerView.js';
 import { renderHelp } from './ui/help.js';
 import { initAccount, syncNow } from './ui/account.js';
 import { renderEditor } from './ui/editor.js';
+import { renderCompose } from './ui/compose.js';
 
 const root = document.documentElement;
 const view = document.getElementById('view');
@@ -31,6 +32,7 @@ async function route() {
   document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === (r || '')));
   if (r === 'play') cleanup = await renderPlayer(view, decodeURIComponent(arg || ''));
   else if (r === 'edit') cleanup = await renderEditor(view, decodeURIComponent(arg || ''));
+  else if (r === 'compose') cleanup = await renderCompose(view, decodeURIComponent(arg || ''));
   else if (r === 'help') renderHelp(view);
   else await renderLibrary(view);
 }

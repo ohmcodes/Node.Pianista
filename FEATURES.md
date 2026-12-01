@@ -17,6 +17,8 @@
 - Share to community (signed in): validated, license required, owner-only updates; shows in the library with creator
 - Full-screen button and hide-panel button in the player (iOS fallback included)
 - LAN HTTPS (self-signed) so tablets/phones can use the microphone: https://<pc-ip>:3020
+- Compose studio (#/compose): multi-track piano roll, 7 built-in instruments per track, volume/mute/solo, record from mic or MIDI keyboard with count-in, export **MP3 / WAV / MIDI**, "Make lesson" to turn tracks into a right/left-hand practice sheet
+- Tablet-as-piano: multi-touch chords, held notes that sustain, finger glide across keys; USB/Bluetooth MIDI keyboard input (Web MIDI)
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 

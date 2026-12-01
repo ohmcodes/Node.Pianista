@@ -6,7 +6,7 @@ export class Mic {
     this.ctx = null; this.stream = null; this.analyser = null; this.raf = 0;
     this.range = [36, 96];
     this.sens = 0.5; // 0 (strict) .. 1 (sensitive)
-    this.onNote = () => {}; this.onBeat = () => {}; this.onLevel = () => {};
+    this.onNote = () => {}; this.onOff = () => {}; this.onBeat = () => {}; this.onLevel = () => {};
     this.prev = new Map(); this.rmsAvg = 0.005; this.lastBeat = 0;
     this.active = new Map();
   }
@@ -68,6 +68,7 @@ export class Mic {
       const before = this.prev.get(m);
       if (before === undefined || p - before >= 6) this.onNote(m, now);
     }
+    for (const m of this.prev.keys()) if (!act.has(m)) this.onOff(m, now);
     this.prev = act; this.active = act;
     this.raf = requestAnimationFrame(this.loop);
   };

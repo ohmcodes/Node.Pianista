@@ -28,3 +28,16 @@ test('mutopia listing parser', () => {
   const [it] = parseListing(html);
   assert.equal(it.sourceId, '7'); assert.equal(it.meta.license, 'Public Domain'); assert.equal(it.meta.genre, 'baroque'); assert.equal(it.meta.composer, 'A. B');
 });
+
+import { encodeMidi, encodeWav } from '../public/js/audio/export.js';
+test('encodeMidi round-trips through parseMidi', async () => {
+  const proj = { bpm: 90, tracks: [{ notes: [{ t: 0, d: 1, midi: 60 }, { t: 2, d: 0.5, midi: 64 }] }, { notes: [{ t: 0, d: 4, midi: 40 }] }] };
+  const p = parseMidi(new Uint8Array(await encodeMidi(proj).arrayBuffer()));
+  assert.equal(p.tracks.length, 2); assert.equal(p.ppq, 480);
+  assert.equal(Math.round(60000000 / p.tempos[0].uspq), 90);
+  assert.deepEqual(p.tracks[0].notes.map((n) => [n.tick, n.dur, n.midi]), [[0, 480, 60], [960, 240, 64]]);
+});
+test('encodeWav header', async () => {
+  const buf = { numberOfChannels: 1, length: 4, sampleRate: 8000, getChannelData: () => new Float32Array([0, 0.5, -0.5, 1]) };
+  const b = new Uint8Array(await encodeWav(buf).arrayBuffer()); assert.equal(String.fromCharCode(...b.slice(0, 4)), 'RIFF'); assert.equal(b.length, 44 + 8);
+});

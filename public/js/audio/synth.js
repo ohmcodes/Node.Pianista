@@ -1,62 +1,122 @@
-/** Built-in acoustic-piano synth (additive + hammer noise). SoundFont engines plug in via setEngine(). */
+/** Built-in instruments (WebAudio, no samples). SoundFont engines plug in via setEngine(). Works on a live or Offline context. */
+export const INSTRUMENTS = { piano: 'Acoustic piano', epiano: 'Electric piano', organ: 'Organ', strings: 'Strings', bass: 'Bass', lead: 'Synth lead', pluck: 'Pluck / harp' };
+
 export class Synth {
-  constructor() { this.ctx = null; this.engine = null; this.volume = 0.8; }
+  /** @param ctx optional existing context (OfflineAudioContext for exporting) */
+  constructor(ctx = null) { this.ctx = ctx; this.offline = !!ctx; this.engine = null; this.volume = 0.8; this.out = null; if (ctx) this.init(); }
 
   init() {
-    if (this.ctx) return;
-    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (this.master) return;
+    this.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
     this.master = this.ctx.createGain(); this.master.gain.value = this.volume;
     const comp = this.ctx.createDynamicsCompressor();
     this.master.connect(comp).connect(this.ctx.destination);
   }
 
-  async resume() { this.init(); if (this.ctx.state !== 'running') await this.ctx.resume(); }
+  async resume() { this.init(); if (!this.offline && this.ctx.state !== 'running') await this.ctx.resume(); }
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = v; }
-  setEngine(engine) { this.engine = engine; } // engine: {noteOn(midi, vel, dur, when)}
+  setEngine(engine) { this.engine = engine; } // engine: {noteOn(midi, vel, dur, when, instrument)}
 
-  noteOn(midi, vel = 0.8, dur = 1.2, when = 0) {
+  /** Play one note. when = seconds from now (or from 0 on an offline context). */
+  noteOn(midi, vel = 0.8, dur = 1.2, when = 0, instrument = 'piano') {
     this.init();
-    if (this.ctx.state !== 'running') this.ctx.resume();
-    if (this.engine) return this.engine.noteOn(midi, vel, dur, when);
-    const ctx = this.ctx; const t0 = ctx.currentTime + when;
+    if (!this.offline && this.ctx.state !== 'running') this.ctx.resume();
+    if (this.engine) return this.engine.noteOn(midi, vel, dur, when, instrument);
+    const ctx = this.ctx; const t0 = (this.offline ? 0 : ctx.currentTime) + when;
     const f = 440 * 2 ** ((midi - 69) / 12);
-    const decay = Math.max(0.6, 3.2 - (midi - 36) * 0.04) * (0.6 + dur * 0.4);
-    const out = ctx.createGain(); out.gain.value = 0;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, 1500 + vel * 4000 + f);
-    out.connect(lp).connect(this.out || this.master);
-    const peak = 0.32 * vel;
-    out.gain.setValueAtTime(0, t0);
-    out.gain.linearRampToValueAtTime(peak, t0 + 0.004);
-    out.gain.exponentialRampToValueAtTime(peak * 0.35, t0 + 0.25);
-    out.gain.exponentialRampToValueAtTime(0.0008, t0 + decay);
-    const partials = [[1, 1], [2, 0.5], [3, 0.28], [4, 0.18], [5, 0.1], [6, 0.06]];
-    for (const [k, g] of partials) {
-      if (f * k > 12000) break;
-      const o = ctx.createOscillator(); o.type = k === 1 ? 'triangle' : 'sine';
-      o.frequency.value = f * k * (1 + k * k * 0.00008); // slight inharmonicity
-      const pg = ctx.createGain(); pg.gain.setValueAtTime(g, t0);
-      pg.gain.exponentialRampToValueAtTime(0.001, t0 + decay / (0.8 + k * 0.5));
-      o.connect(pg).connect(out); o.start(t0); o.stop(t0 + decay + 0.1);
+    const dest = this.out || this.master;
+    const env = ctx.createGain(); env.gain.value = 0;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+    env.connect(lp).connect(dest);
+    const osc = (type, freq, gain, stopAt, detune = 0) => {
+      const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.detune.value = detune;
+      const g = ctx.createGain(); g.gain.value = gain; o.connect(g).connect(env); o.start(t0); o.stop(stopAt); return g;
+    };
+    const rel = Math.max(dur, 0.08);
+
+    switch (instrument) {
+      case 'organ': {
+        lp.frequency.value = 6000; const end = t0 + rel + 0.12;
+        env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.2 * vel, t0 + 0.01); env.gain.setValueAtTime(0.2 * vel, t0 + rel); env.gain.linearRampToValueAtTime(0, end);
+        [[1, 1], [2, 0.7], [3, 0.4], [4, 0.3], [6, 0.18], [8, 0.12]].forEach(([k, g]) => f * k < 9000 && osc('sine', f * k, g * 0.5, end + 0.05));
+        return;
+      }
+      case 'strings': {
+        lp.frequency.value = Math.min(5000, 900 + f * 2); const end = t0 + rel + 0.5;
+        env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.16 * vel, t0 + 0.18); env.gain.setValueAtTime(0.16 * vel, t0 + rel); env.gain.linearRampToValueAtTime(0, end);
+        osc('sawtooth', f, 0.5, end + 0.05, -8); osc('sawtooth', f, 0.5, end + 0.05, 8); return;
+      }
+      case 'bass': {
+        lp.frequency.value = 700 + vel * 600; const end = t0 + Math.max(rel, 0.25) + 0.1;
+        env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.5 * vel, t0 + 0.01); env.gain.exponentialRampToValueAtTime(0.15 * vel, t0 + 0.3); env.gain.setValueAtTime(0.15 * vel, t0 + rel); env.gain.linearRampToValueAtTime(0, end);
+        osc('triangle', f, 1, end + 0.05); osc('sine', f / 2, 0.7, end + 0.05); return;
+      }
+      case 'lead': {
+        lp.frequency.value = 3200; const end = t0 + rel + 0.15;
+        env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.2 * vel, t0 + 0.02); env.gain.setValueAtTime(0.2 * vel, t0 + rel); env.gain.linearRampToValueAtTime(0, end);
+        osc('square', f, 0.35, end + 0.05, -6); osc('sawtooth', f, 0.35, end + 0.05, 6); return;
+      }
+      case 'pluck': {
+        lp.frequency.value = 5000; const dec = 1.4;
+        env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.4 * vel, t0 + 0.003); env.gain.exponentialRampToValueAtTime(0.0008, t0 + dec);
+        osc('triangle', f, 1, t0 + dec + 0.1); osc('sine', f * 2, 0.4, t0 + dec + 0.1); return;
+      }
+      case 'epiano': {
+        lp.frequency.value = 4500; const dec = 2.2 + (rel > 1 ? 0.5 : 0);
+        env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.32 * vel, t0 + 0.004); env.gain.exponentialRampToValueAtTime(0.06 * vel, t0 + 0.4); env.gain.exponentialRampToValueAtTime(0.0008, t0 + dec);
+        osc('sine', f, 1, t0 + dec + 0.1); const tine = osc('sine', f * 7, 0.3, t0 + 0.5); tine.gain.setValueAtTime(0.3 * vel, t0); tine.gain.exponentialRampToValueAtTime(0.001, t0 + 0.4); return;
+      }
+      default: { // acoustic piano: additive partials + hammer thump
+        lp.frequency.value = Math.min(9000, 1500 + vel * 4000 + f);
+        const decay = Math.max(0.6, 3.2 - (midi - 36) * 0.04) * (0.6 + dur * 0.4);
+        const peak = 0.32 * vel;
+        env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(peak, t0 + 0.004);
+        env.gain.exponentialRampToValueAtTime(peak * 0.35, t0 + 0.25);
+        env.gain.exponentialRampToValueAtTime(0.0008, t0 + decay);
+        for (const [k, g] of [[1, 1], [2, 0.5], [3, 0.28], [4, 0.18], [5, 0.1], [6, 0.06]]) {
+          if (f * k > 12000) break;
+          const o = ctx.createOscillator(); o.type = k === 1 ? 'triangle' : 'sine'; o.frequency.value = f * k * (1 + k * k * 0.00008);
+          const pg = ctx.createGain(); pg.gain.setValueAtTime(g, t0); pg.gain.exponentialRampToValueAtTime(0.001, t0 + decay / (0.8 + k * 0.5));
+          o.connect(pg).connect(env); o.start(t0); o.stop(t0 + decay + 0.1);
+        }
+        const nb = ctx.createBuffer(1, 1024, ctx.sampleRate); const d = nb.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        const ns = ctx.createBufferSource(); ns.buffer = nb; const ng = ctx.createGain(); ng.gain.value = 0.05 * vel;
+        ns.connect(ng).connect(env); ns.start(t0);
+      }
     }
-    // hammer thump
-    const nb = ctx.createBuffer(1, 1024, ctx.sampleRate); const d = nb.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    const ns = ctx.createBufferSource(); ns.buffer = nb;
-    const ng = ctx.createGain(); ng.gain.value = 0.05 * vel;
-    ns.connect(ng).connect(out); ns.start(t0);
   }
 }
 
-/** Scheduled playback of a lesson (editor preview). Returns {stop(), startedAt, ctx} - stop() silences everything. */
+/** Sustained note for touch/MIDI input: sounds until release() (piano still decays naturally). */
+Synth.prototype.hold = function hold(midi, vel = 0.85, instrument = 'piano') {
+  this.init(); if (!this.offline && this.ctx.state !== 'running') this.ctx.resume();
+  const g = this.ctx.createGain(); g.connect(this.out || this.master);
+  const prev = this.out; this.out = g; this.noteOn(midi, vel, instrument === 'piano' ? 4 : 120, 0, instrument); this.out = prev;
+  return { release: () => { const t = this.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, instrument === 'piano' ? 0.35 : 0.08); setTimeout(() => g.disconnect(), 2500); } };
+};
+
+const trackInstrument = (t) => t.instrument || 'piano';
+
+/** Scheduled playback of a lesson/project (preview). Honors per-track instrument/volume/mute/solo. */
 export function playLesson(synth, lesson, fromBeat = 0) {
   synth.init(); synth.resume();
   const ctx = synth.ctx; const bus = ctx.createGain(); bus.connect(synth.master);
   const bps = lesson.bpm / 60; const t0 = ctx.currentTime + 0.1;
   const prev = synth.out; synth.out = bus;
-  for (const tr of lesson.tracks) for (const n of tr.notes) {
-    if (n.t + n.d <= fromBeat) continue;
-    synth.noteOn(n.midi, 0.75, n.d / bps, Math.max(0, (n.t - fromBeat) / bps) + 0.1);
-  }
+  scheduleTracks(synth, lesson, fromBeat, 0.1);
   synth.out = prev;
   return { ctx, t0, fromBeat, bps, stop() { bus.gain.cancelScheduledValues(0); bus.gain.setTargetAtTime(0, ctx.currentTime, 0.03); setTimeout(() => bus.disconnect(), 300); }, beat() { return fromBeat + (ctx.currentTime - t0) * bps; } };
+}
+
+export function scheduleTracks(synth, lesson, fromBeat = 0, lead = 0) {
+  const bps = lesson.bpm / 60; const solo = lesson.tracks.some((t) => t.solo);
+  for (const tr of lesson.tracks) {
+    if (tr.mute || (solo && !tr.solo)) continue;
+    const vol = tr.vol ?? 0.8;
+    for (const n of tr.notes) {
+      if (n.t + n.d <= fromBeat) continue;
+      synth.noteOn(n.midi, 0.75 * vol, n.d / bps, Math.max(0, (n.t - fromBeat) / bps) + lead, trackInstrument(tr));
+    }
+  }
 }

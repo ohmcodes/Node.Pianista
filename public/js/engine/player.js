@@ -91,7 +91,7 @@ export class Player {
   noteOn(midi, source = 'mic') {
     if (!this.sheet) return;
     const now = performance.now();
-    if (midi != null) { this.heard.set(midi, now); if (source !== 'mic') this.synth?.noteOn(midi, 0.8, 1); this.onKey(midi, source); }
+    if (midi != null) { this.heard.set(midi, now); if (source !== 'mic' && source !== 'held') this.synth?.noteOn(midi, 0.8, 1); this.onKey(midi, source); }
     this.lastAny = now;
     if (!this.running) return;
     if (this.settings.mode === 'wait') { if (this.waiting) this.checkWait(this.pos); return; }

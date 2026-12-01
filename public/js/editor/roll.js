@@ -21,8 +21,8 @@ export class Roll {
 
   destroy() { removeEventListener('keydown', this.keyH); removeEventListener('pointerup', this.up); }
 
-  track(hand) { return this.lesson.tracks.find((t) => t.hand === hand); }
-  all() { return this.lesson.tracks.flatMap((t) => t.notes.map((n) => ({ n, hand: t.hand }))); }
+  track(key) { return this.lesson.tracks.find((t) => (t.id ?? t.hand) === key) || this.lesson.tracks[0]; }
+  all() { return this.lesson.tracks.flatMap((t) => (t.hidden ? [] : t.notes.map((n) => ({ n, hand: t.hand, track: t })))); }
 
   resize() {
     const end = Math.max(this.opts.beats, Math.ceil(Math.max(0, ...this.all().map(({ n }) => n.t + n.d)) / 4) * 4 + 8);
@@ -86,9 +86,9 @@ export class Roll {
       g.fillStyle = bar ? 'rgba(160,180,220,.45)' : beat ? 'rgba(160,180,220,.2)' : 'rgba(160,180,220,.07)'; g.fillRect(x, 0, 1, H);
       if (bar) { g.fillStyle = col('--muted', '#8fa0bd'); g.font = '10px system-ui'; g.fillText(String(Math.round(b / bpb) + 1), x + 3, 10); }
     }
-    for (const { n, hand } of this.all()) {
+    for (const { n, hand, track } of this.all()) {
       const x = n.t * ppb, y = (HI - n.midi) * ROW, w = Math.max(6, n.d * ppb - 1);
-      const c = hand === 'R' ? '#38bdf8' : '#f59e0b';
+      const c = track.color || (hand === 'R' ? '#38bdf8' : '#f59e0b');
       g.fillStyle = c; g.globalAlpha = n === this.sel ? 1 : 0.85; g.beginPath(); g.roundRect(x, y + 1, w, ROW - 2, 4); g.fill();
       if (n === this.sel) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
       g.globalAlpha = 1; g.fillStyle = '#04101c'; g.font = '600 10px system-ui';
