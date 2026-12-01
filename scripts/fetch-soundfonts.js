@@ -1,0 +1,55 @@
+// Download the free SoundFont banks into public/soundfonts/ and write manifest.json.
+//   node scripts/fetch-soundfonts.js            -> default banks (~100 MB)
+//   node scripts/fetch-soundfonts.js --all      -> also the big Salamander grand (~310 MB)
+//   node scripts/fetch-soundfonts.js --only ydp-grand
+// Re-runnable: banks already present are skipped. Archives are extracted with the system `tar` (bsdtar reads .bz2/.xz/.7z).
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { pipeline } from 'node:stream/promises';
+import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const out = path.join(root, 'public', 'soundfonts');
+const cfg = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'soundfonts.config.json'), 'utf8'));
+const all = process.argv.includes('--all');
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+const TAR = process.platform === 'win32' ? 'C:\\Windows\\System32\\tar.exe' : 'tar'; // Git-bash GNU tar cannot read 7z
+
+fs.mkdirSync(out, { recursive: true });
+const manifestFile = path.join(out, 'manifest.json');
+const manifest = fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, 'utf8')) : { banks: [] };
+
+async function download(url, dest) {
+  const r = await fetch(url, { headers: { 'User-Agent': 'Pianista-soundfont-fetch/0.1 (+https://github.com/ohmcodes/Node.Pianista)' } });
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  const total = +r.headers.get('content-length') || 0; let got = 0; let last = 0;
+  const src = Readable.fromWeb(r.body); src.on('data', (c) => { got += c.length; if (Date.now() - last > 2000) { last = Date.now(); process.stdout.write(`  ${(got / 1e6).toFixed(0)}${total ? '/' + (total / 1e6).toFixed(0) : ''} MB\r`); } });
+  await pipeline(src, fs.createWriteStream(dest));
+}
+
+const findSf2 = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? findSf2(path.join(dir, e.name)) : /\.sf[23]$/i.test(e.name) ? [path.join(dir, e.name)] : []));
+
+for (const b of cfg.banks) {
+  if (only && b.id !== only) continue;
+  if (b.big && !all && !only) { console.log(`skip ${b.id} (big, use --all)`); continue; }
+  const target = path.join(out, `${b.id}.sf2`);
+  if (fs.existsSync(target)) { console.log(`have ${b.id}`); continue; }
+  console.log(`fetch ${b.id} <- ${b.url}`);
+  const tmp = path.join(out, `_tmp-${b.id}`); fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
+  try {
+    if (b.archive) {
+      const file = path.join(tmp, 'archive'); await download(b.url, file);
+      const x = spawnSync(TAR, ['-xf', file, '-C', tmp], { encoding: 'utf8' });
+      if (x.status !== 0) throw new Error(`extract failed: ${x.stderr || x.error}`);
+      const sf = findSf2(tmp)[0]; if (!sf) throw new Error('no .sf2 inside archive'); fs.renameSync(sf, target);
+    } else await download(b.url, target);
+    manifest.banks = manifest.banks.filter((m) => m.id !== b.id);
+    manifest.banks.push({ id: b.id, name: b.name, kind: b.kind, program: b.program, file: `${b.id}.sf2`, size: fs.statSync(target).size, license: b.license, attribution: b.attribution, source: b.source });
+    fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 1));
+    console.log(`  ok ${b.id} (${(fs.statSync(target).size / 1e6).toFixed(1)} MB)`);
+  } catch (e) { console.warn(`  FAILED ${b.id}: ${e.message}`); }
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+console.log(`manifest: ${manifest.banks.map((m) => m.id).join(', ') || '(none)'}`);

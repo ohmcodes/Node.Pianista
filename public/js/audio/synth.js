@@ -8,13 +8,16 @@ export class Synth {
   init() {
     if (this.master) return;
     this.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
-    this.master = this.ctx.createGain(); this.master.gain.value = this.volume;
+    this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : this.volume;
     const comp = this.ctx.createDynamicsCompressor();
     this.master.connect(comp).connect(this.ctx.destination);
   }
 
   async resume() { this.init(); if (!this.offline && this.ctx.state !== 'running') await this.ctx.resume(); }
-  setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = v; }
+  setVolume(v) { this.volume = v; this.applyGain(); }
+  /** Hard mute for 'hear only my own piano': silences every sound the app makes. */
+  setMuted(m) { this.muted = !!m; this.applyGain(); }
+  applyGain() { if (this.master) this.master.gain.value = this.muted ? 0 : this.volume; }
   setEngine(engine) { this.engine = engine; } // engine: {noteOn(midi, vel, dur, when, instrument)}
 
   /** Play one note. when = seconds from now (or from 0 on an offline context). */

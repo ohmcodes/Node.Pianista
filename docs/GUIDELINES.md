@@ -23,3 +23,4 @@
 - **Vocal "removal"** is only L-R center cancel (optional). True separation needs Demucs on a server.
 - **Imports default to the "Personal use" license**, which the share validator rejects, so copyrighted material imported from files cannot be published by accident.
 - **Held notes ring, released notes damp.** The piano envelope is bloom -> slow exponential decay (time constant 5 s at C2 down to 1.4 s at the top) while the key is down (`dur`), then a damper fade. Before, every note died after ~3 s so Listen sounded like staccato. `hold()` (touch/MIDI) passes dur=20 and release() fades the bus.
+- **"Backing" only has something to play when you practice one hand** (the other hand is the accompaniment). With Both hands everything is yours, so the panel says so. Metronome is independent. **Hear only my piano** sets the synth master gain to 0 (everything the app makes), and Listen temporarily un-mutes so the demo is audible.

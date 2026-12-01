@@ -26,6 +26,8 @@
 - Import (#/import): MIDI, MusicXML, Pianista JSON, audio/video (beta offline transcriber, optional vocal reduction, tempo guess) and record-yourself-to-lesson
 - 9 animated stage backgrounds (aurora, warp, synthwave, waves, fireflies, floating notes, equalizer, mix) that react to tempo and hits
 - Volume slider; separate left/right colors for black keys; icon theme toggle; colored accent dropdown
+- 8 hit-effect styles (sparks, ripples, fireworks, light beam, confetti, shockwave, stars, mix) scaled by Perfect/Good/Bad, red miss flash, combo milestone banner every 10
+- Backing selector (other hand / metronome / both / off); "Hear only my piano" now mutes everything the app plays (Listen still plays)
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 

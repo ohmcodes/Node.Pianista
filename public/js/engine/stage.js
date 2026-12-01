@@ -7,8 +7,8 @@ export const GRADE_COLORS = { perfect: '#22d3ee', good: '#4ade80', bad: '#fbbf24
 export class Stage {
   constructor(canvas, player) {
     this.c = canvas; this.g = canvas.getContext('2d'); this.p = player;
-    this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#2563eb', colorLB: '#c2410c', vfx: true, bg: true, bgStyle: 'aurora' };
-    this.pressed = new Map(); this.held = new Map(); this.parts = []; this.pops = [];
+    this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#2563eb', colorLB: '#c2410c', vfx: true, bg: true, bgStyle: 'aurora', hitFx: 'mix' };
+    this.pressed = new Map(); this.held = new Map(); this.fx = []; this.parts = []; this.pops = [];
     this.lo = 48; this.hi = 83;
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
     this.onPress = () => {}; this.onRelease = () => {};
@@ -162,15 +162,58 @@ export class Stage {
 
   press(midi, hand) { this.pressed.set(midi, { until: performance.now() + 260, hand }); }
 
-  burst(midi, color) {
+  /** Hit effect at the struck key. grade scales intensity (perfect > good > bad). Style from opts.hitFx. */
+  burst(midi, color, grade = 'perfect') {
     this.hitPulse = 1; if (this.x.has(midi)) this.lastHitX = this.x.get(midi) + this.w.get(midi) / 2;
     if (!this.opts.vfx || !this.x.has(midi)) return;
-    const cx = this.x.get(midi) + this.w.get(midi) / 2;
-    for (let i = 0; i < 18; i++) {
-      const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 160;
-      this.parts.push({ x: cx, y: this.hitY, vx: Math.cos(a) * s, vy: -Math.abs(Math.sin(a)) * s - 40, life: 0.7 + Math.random() * 0.4, age: 0, color });
+    const cx = this.x.get(midi) + this.w.get(midi) / 2, y = this.hitY, kw = this.w.get(midi);
+    const k = grade === 'perfect' ? 1 : grade === 'good' ? 0.7 : 0.4; const rnd = Math.random;
+    const palette = [color, this.opts.colorR, this.opts.colorL, '#ffffff', '#fbbf24'];
+    const styles = { sparks: this.fxSparks, ripples: this.fxRipples, fireworks: this.fxFireworks, beam: this.fxBeam, confetti: this.fxConfetti, shockwave: this.fxShock, stars: this.fxStars };
+    let pick = this.opts.hitFx || 'mix';
+    if (pick === 'off') return;
+    if (pick === 'mix') { const all = Object.keys(styles); pick = grade === 'perfect' ? 'combo' : all[(rnd() * all.length) | 0]; }
+    const run = (name) => styles[name].call(this, cx, y, kw, color, k, palette);
+    if (pick === 'combo') { run('ripples'); run('sparks'); run('beam'); if (rnd() < 0.5) run('stars'); } else run(pick);
+  }
+
+  fxSparks(cx, y, kw, color, k) {
+    for (let i = 0; i < 10 + 22 * k; i++) {
+      const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 170 * (0.6 + k);
+      this.parts.push({ x: cx, y, vx: Math.cos(a) * s, vy: -Math.abs(Math.sin(a)) * s - 40, life: 0.7 + Math.random() * 0.4, age: 0, color, size: 3 });
     }
   }
+  fxRipples(cx, y, kw, color, k) {
+    for (let i = 0; i < 2; i++) this.fx.push({ kind: 'ring', x: cx, y, age: -i * 0.12, life: 0.75, r: 50 + 70 * k, color, w: 3 });
+  }
+  fxFireworks(cx, y, kw, color, k, pal) {
+    const bx = cx + (Math.random() - 0.5) * 40, by = y - 70 - Math.random() * 90 * k, n = 18 + 18 * k;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, s = 70 + Math.random() * 90 * (0.6 + k);
+      this.parts.push({ x: bx, y: by, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.9 + Math.random() * 0.3, age: 0, color: pal[i % pal.length], size: 2.4, trail: true, grav: 140 });
+    }
+    this.fx.push({ kind: 'flash', x: bx, y: by, age: 0, life: 0.25, r: 36 + 30 * k, color });
+  }
+  fxBeam(cx, y, kw, color, k) { this.fx.push({ kind: 'beam', x: cx, y, w: kw * (0.9 + 0.5 * k), age: 0, life: 0.55, h: y * (0.55 + 0.45 * k), color }); }
+  fxConfetti(cx, y, kw, color, k, pal) {
+    for (let i = 0; i < 12 + 22 * k; i++) {
+      this.parts.push({ x: cx + (Math.random() - 0.5) * 30, y: y - 10, vx: (Math.random() - 0.5) * 220, vy: -140 - Math.random() * 260 * (0.6 + k), life: 1.4 + Math.random() * 0.6, age: 0, color: pal[(Math.random() * pal.length) | 0], size: 5, rect: true, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 12, grav: 420 });
+    }
+  }
+  fxShock(cx, y, kw, color, k) { this.fx.push({ kind: 'shock', x: cx, y, age: 0, life: 0.5, color, k }); }
+  fxStars(cx, y, kw, color, k) {
+    for (let i = 0; i < 4 + 6 * k; i++) {
+      this.parts.push({ x: cx + (Math.random() - 0.5) * 24, y, vx: (Math.random() - 0.5) * 90, vy: -90 - Math.random() * 150, life: 1 + Math.random() * 0.4, age: 0, color, size: 7 + Math.random() * 5, star: true, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 5, grav: 60 });
+    }
+  }
+  /** Combo milestone: big banner + full-width shockwave. */
+  milestone(combo) {
+    this.fx.push({ kind: 'shock', x: this.W / 2, y: this.hitY, age: 0, life: 0.7, color: this.opts.colorR, k: 1.5 });
+    this.fx.push({ kind: 'banner', text: `${combo} COMBO!`, age: 0, life: 1.1, color: '#fbbf24' });
+  }
+  /** Missed note: a red flash on the hit line. */
+  missFx(midi) { if (this.opts.vfx && this.x.has(midi)) this.fx.push({ kind: 'miss', x: this.x.get(midi) + this.w.get(midi) / 2, y: this.hitY, age: 0, life: 0.35, w: this.w.get(midi) }); }
+
   pop(text, midi, color) {
     this.pops.push({ text, x: (this.x.get(midi) ?? this.W / 2) + (this.w.get(midi) ?? 0) / 2, y: this.hitY - 20, age: 0, color });
   }
@@ -225,10 +268,29 @@ export class Stage {
     };
     for (let m = this.lo; m <= this.hi; m++) if (!isBlack(m)) keyDraw(m, false);
     for (let m = this.lo; m <= this.hi; m++) if (isBlack(m)) keyDraw(m, true);
-    // particles + popups
-    for (const q of this.parts) { q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 360 * dt; }
+    // particles (sparks, confetti, stars, firework trails)
+    for (const q of this.parts) { q.age += dt; q.px = q.x; q.py = q.y; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += (q.grav ?? 360) * dt; if (q.spin) q.rot += q.spin * dt; }
     this.parts = this.parts.filter((q) => q.age < q.life);
-    for (const q of this.parts) { g.globalAlpha = 1 - q.age / q.life; g.fillStyle = q.color; g.fillRect(q.x, q.y, 3, 3); }
+    for (const q of this.parts) {
+      g.globalAlpha = Math.max(0, 1 - q.age / q.life); g.fillStyle = q.color; g.strokeStyle = q.color;
+      if (q.trail) { g.lineWidth = q.size; g.beginPath(); g.moveTo(q.px, q.py); g.lineTo(q.x, q.y); g.stroke(); }
+      else if (q.star) { g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? q.size * 0.45 : q.size; const an = (i / 10) * Math.PI * 2 - Math.PI / 2; g.lineTo(Math.cos(an) * r, Math.sin(an) * r); } g.closePath(); g.fill(); g.restore(); }
+      else if (q.rect) { g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.fillRect(-q.size / 2, -q.size / 4, q.size, q.size / 2); g.restore(); }
+      else g.fillRect(q.x, q.y, q.size || 3, q.size || 3);
+    }
+    g.globalAlpha = 1;
+    // shaped effects: rings, beams, shockwaves, flashes, banners, misses
+    for (const f of this.fx) f.age += dt;
+    this.fx = this.fx.filter((f) => f.age < f.life);
+    for (const f of this.fx) {
+      if (f.age < 0) continue; const p = f.age / f.life, ease = 1 - (1 - p) * (1 - p);
+      if (f.kind === 'ring') { g.globalAlpha = 1 - p; g.strokeStyle = f.color; g.lineWidth = f.w * (1 - p) + 1; g.beginPath(); g.arc(f.x, f.y, f.r * ease, 0, Math.PI * 2); g.stroke(); }
+      else if (f.kind === 'beam') { const gr = g.createLinearGradient(0, f.y, 0, f.y - f.h); gr.addColorStop(0, f.color + 'ee'); gr.addColorStop(1, f.color + '00'); g.globalAlpha = (1 - p) * 0.9; g.fillStyle = gr; g.fillRect(f.x - f.w / 2, f.y - f.h, f.w, f.h); }
+      else if (f.kind === 'shock') { const half = (f.k >= 1.5 ? this.W : 260 * f.k) * ease; const gr = g.createLinearGradient(f.x - half, 0, f.x + half, 0); gr.addColorStop(0, f.color + '00'); gr.addColorStop(0.5, f.color + 'ff'); gr.addColorStop(1, f.color + '00'); g.globalAlpha = 1 - p; g.fillStyle = gr; g.fillRect(f.x - half, f.y - 3 - 6 * (1 - p), half * 2, 6 + 6 * (1 - p)); }
+      else if (f.kind === 'flash') { const rg = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r); rg.addColorStop(0, '#ffffffcc'); rg.addColorStop(1, f.color + '00'); g.globalAlpha = 1 - p; g.fillStyle = rg; g.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2); }
+      else if (f.kind === 'banner') { g.globalAlpha = p < 0.2 ? p / 0.2 : 1 - (p - 0.2) / 0.8; g.fillStyle = f.color; g.textAlign = 'center'; g.font = `800 ${28 + 18 * (1 - p)}px system-ui`; g.shadowColor = f.color; g.shadowBlur = 18; g.fillText(f.text, this.W / 2, this.hitY * 0.42 - 20 * p); g.shadowBlur = 0; }
+      else if (f.kind === 'miss') { g.globalAlpha = (1 - p) * 0.9; g.fillStyle = '#f87171'; g.fillRect(f.x - f.w / 2, f.y - 4, f.w, 4 + 10 * p); }
+    }
     g.globalAlpha = 1;
     for (const q of this.pops) { q.age += dt; q.y -= 40 * dt; }
     this.pops = this.pops.filter((q) => q.age < 0.9);

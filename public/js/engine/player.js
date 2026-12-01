@@ -6,7 +6,7 @@ export class Player {
     this.synth = synth;
     this.settings = { speed: 1, mode: 'wait', hands: 'B', backing: true, check: 'pitch', lookahead: 4 };
     this.sheet = null; this.events = []; this.demo = false; // demo = whole sheet plays itself, no judging
-    this.onGrade = () => {}; this.onFinish = () => {}; this.onKey = () => {};
+    this.onGrade = () => {}; this.onFinish = () => {}; this.onKey = () => {}; this.onBeat = () => {}; this.lastBeat = -99;
     this.reset();
   }
 
@@ -45,7 +45,7 @@ export class Player {
 
   update(dt) {
     if (!this.running || !this.sheet) return;
-    const adv = dt * this.bps;
+    const adv = dt * this.bps; const before = this.pos;
     const wait = this.settings.mode === 'wait' && !this.demo;
     if (this.demo) { this.pos += adv; this.autoplay(); }
     else if (wait) {
@@ -63,6 +63,7 @@ export class Player {
         if (e.req && e.state === 'pending' && this.pos - e.t > win) this.grade(e, 'missed');
       }
     }
+    if (Math.floor(this.pos) > Math.floor(before) && this.pos !== before) this.onBeat(Math.floor(this.pos), Math.floor(this.pos) % (this.sheet.timeSig?.[0] || 4) === 0); // metronome tick on each beat that actually advanced
     if (this.pos > this.sheet.duration + 1) { this.running = false; this.finished = true; this.onFinish(this); }
   }
 

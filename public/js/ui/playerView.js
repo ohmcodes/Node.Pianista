@@ -13,7 +13,8 @@ export async function renderPlayer(view, id, opts = {}) {
   const meta = (await allItems()).find((s) => s.id === id);
   if (!meta) { view.innerHTML = '<p>Sheet not found. <a href="#/">Back to library</a></p>'; return null; }
   const sheet = await loadSheet(meta);
-  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, muteKeys: false, vfx: true, bgStyle: 'aurora', volume: 0.8, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#2563eb', colorLB: '#c2410c', ...store.get().settings };
+  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, muteKeys: false, vfx: true, hitFx: 'mix', backingMode: 'other', bgStyle: 'aurora', volume: 0.8, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#2563eb', colorLB: '#c2410c', ...store.get().settings };
+  let metronome = false; // set by apply()
   if (S.bg === false) S.bgStyle = 'off'; // migrate the old on/off checkbox
 
   if (opts.game) Object.assign(S, { mode: 'follow', hands: 'B', check: 'pitch' }); // challenge rules are fixed
@@ -34,9 +35,11 @@ export async function renderPlayer(view, id, opts = {}) {
         <label>Notes <select id="labels"><option value="letters">Letters</option><option value="solfege">Do Re Mi</option><option value="off">Off</option></select></label>
         <label>Speed <input id="speed" type="range" min="0.4" max="1.5" step="0.05"><b id="sv"></b></label>
         <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05"></label>
-        <label>Backing sound <input id="backing" type="checkbox"></label>
-        <label title="Hear only your own piano: the app stops sounding the keys you press">Mute my key sounds <input id="muteKeys" type="checkbox"></label>
+        <label title="What the app plays for you while you practice">Backing <select id="backingMode"><option value="other">Other hand plays</option><option value="metronome">Metronome only</option><option value="both">Other hand + metronome</option><option value="off">Off</option></select></label>
+        <small class="muted" id="backhint" style="margin-top:-6px"></small>
+        <label title="Silences everything the app plays (keys, backing, metronome) so you only hear your own piano. Listen still plays.">Hear only my piano <input id="muteKeys" type="checkbox"></label>
         <label>Hit effects <input id="vfx" type="checkbox"></label>
+        <label>Effect style <select id="hitFx"><option value="mix">Mix (surprise me)</option><option value="sparks">Sparks</option><option value="ripples">Ripples</option><option value="fireworks">Fireworks</option><option value="beam">Light beam</option><option value="confetti">Confetti</option><option value="shockwave">Shockwave</option><option value="stars">Stars</option><option value="off">None</option></select></label>
         <label>Background <select id="bgStyle"><option value="aurora">Aurora + stars</option><option value="warp">Warp speed</option><option value="synthwave">Synthwave grid</option><option value="waves">Waves</option><option value="fireflies">Fireflies</option><option value="notes">Floating notes</option><option value="equalizer">Equalizer</option><option value="mix">Everything</option><option value="off">Off</option></select></label>
         <label>Right hand <span class="row" style="gap:4px;flex-wrap:nowrap"><input id="cR" type="color" title="White keys"><input id="cRB" type="color" title="Black keys"></span></label>
         <label>Left hand <span class="row" style="gap:4px;flex-wrap:nowrap"><input id="cL" type="color" title="White keys"><input id="cLB" type="color" title="Black keys"></span></label>
@@ -71,8 +74,12 @@ export async function renderPlayer(view, id, opts = {}) {
   const mic = new Mic();
 
   const apply = () => {
-    player.applySettings({ mode: S.mode, hands: S.hands, check: S.check, speed: S.speed, backing: S.backing });
-    Object.assign(stage.opts, { labels: S.labels, vfx: S.vfx, bg: S.bgStyle !== 'off', bgStyle: S.bgStyle, colorR: S.colorR, colorL: S.colorL, colorRB: S.colorRB, colorLB: S.colorLB });
+    if (S.backing === false && !store.get().settings.backingMode) S.backingMode = 'off'; // migrate the old checkbox
+    player.applySettings({ mode: S.mode, hands: S.hands, check: S.check, speed: S.speed, backing: S.backingMode === 'other' || S.backingMode === 'both' });
+    metronome = S.backingMode === 'metronome' || S.backingMode === 'both';
+    $('backhint').textContent = S.hands === 'B' && (S.backingMode === 'other' || S.backingMode === 'both') ? 'Hands = Both: you play everything, so there is no other hand. Pick Right or Left hand to hear the rest.' : '';
+    synth.setMuted(S.muteKeys && !player.demo);
+    Object.assign(stage.opts, { labels: S.labels, vfx: S.vfx, bg: S.bgStyle !== 'off', bgStyle: S.bgStyle, colorR: S.colorR, colorL: S.colorL, colorRB: S.colorRB, colorLB: S.colorLB, hitFx: S.hitFx });
     synth.setVolume(S.volume);
     mic.sens = S.sens;
     $('sv').textContent = S.speed.toFixed(2) + '×';
@@ -82,7 +89,7 @@ export async function renderPlayer(view, id, opts = {}) {
     el.oninput = el.onchange = () => { S[key] = type === 'checked' ? el.checked : (el.type === 'range' ? +el.value : el.value); store.setSetting(key, S[key]); apply(); };
   };
   bind('mode', 'mode'); bind('hands', 'hands'); bind('check', 'check'); bind('labels', 'labels'); bind('speed', 'speed');
-  bind('backing', 'backing', 'checked'); bind('muteKeys', 'muteKeys', 'checked'); bind('vfx', 'vfx', 'checked'); bind('bgStyle', 'bgStyle'); bind('volume', 'volume'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('cRB', 'colorRB'); bind('cLB', 'colorLB'); bind('sens', 'sens');
+  bind('backingMode', 'backingMode'); bind('hitFx', 'hitFx'); bind('muteKeys', 'muteKeys', 'checked'); bind('vfx', 'vfx', 'checked'); bind('bgStyle', 'bgStyle'); bind('volume', 'volume'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('cRB', 'colorRB'); bind('cLB', 'colorLB'); bind('sens', 'sens');
   if (opts.game) ['mode', 'hands', 'check'].forEach((k) => { $(k).disabled = true; });
   apply();
   mic.setRange(stage.lo, stage.hi);
@@ -97,8 +104,10 @@ export async function renderPlayer(view, id, opts = {}) {
   ov(`<h2>${esc(sheet.title)}</h2><p class="muted">Press Start. Enable the microphone or tap the keys.</p>`);
 
   player.onGrade = (e, g) => {
-    stage.burst(e.midi, GRADE_COLORS[g]); stage.press(e.midi, e.hand);
+    if (g === 'missed') { stage.missFx(e.midi); stage.pop('MISS', e.midi, GRADE_COLORS[g]); return; }
+    stage.burst(e.midi, GRADE_COLORS[g], g); stage.press(e.midi, e.hand);
     stage.pop(g.toUpperCase(), e.midi, GRADE_COLORS[g]);
+    const c = player.stats.combo; if (c > 0 && c % 10 === 0) stage.milestone(c);
   };
   player.onKey = (m, src) => stage.press(m, src === 'auto' ? 'L' : 'R');
   player.onFinish = (p) => {
@@ -113,6 +122,7 @@ export async function renderPlayer(view, id, opts = {}) {
     setGo('Start');
   };
   // Touch / MIDI keyboard: multi-touch chords, notes sound while held (tablet-as-piano).
+  player.onBeat = (b, strong) => { if (metronome && !player.demo) synth.noteOn(strong ? 96 : 88, 0.5, 0.04, 0, 'pluck', true); };
   const holds = new Map();
   const keyDown = (m) => { holds.get(m)?.release(); if (S.muteKeys) holds.delete(m); else holds.set(m, synth.hold(m)); player.noteOn(m, 'held'); };
   const keyUp = (m) => { holds.get(m)?.release(); holds.delete(m); };
@@ -127,10 +137,10 @@ export async function renderPlayer(view, id, opts = {}) {
     if (player.demo) endDemo();
     if (player.running) { player.pause(); setGo('Resume'); } else { ov(''); player.start(); setGo('Pause'); }
   };
-  const endDemo = () => { player.demo = false; $('listen').textContent = '▶ Listen'; };
+  const endDemo = () => { player.demo = false; apply(); $('listen').textContent = '▶ Listen'; };
   $('listen').onclick = () => {
     if (player.demo) { player.pause(); endDemo(); setGo('Start'); return; }
-    ov(''); player.demo = true; player.restart(); $('listen').textContent = '■ Stop listening'; setGo('Pause');
+    ov(''); player.demo = true; apply(); player.restart(); $('listen').textContent = '■ Stop listening'; setGo('Pause');
   };
   $('rs').onclick = () => { endDemo(); ov(''); player.restart(); setGo('Pause'); };
 
@@ -148,7 +158,7 @@ export async function renderPlayer(view, id, opts = {}) {
     try {
       await mic.start($('dev').value || undefined);
       $('mic').textContent = 'Disable microphone'; $('micmsg').textContent = 'Listening… play your piano.';
-      if (S.backing || !S.muteKeys) { S.backing = false; S.muteKeys = true; $('backing').checked = false; $('muteKeys').checked = true; apply(); $('micmsg').textContent += ' (app sound muted so you only hear your piano; undo with "Mute my key sounds" / "Backing sound")'; }
+      if (!S.muteKeys) { S.muteKeys = true; store.setSetting('muteKeys', true); $('muteKeys').checked = true; apply(); $('micmsg').textContent += ' (app sound muted so you only hear your own piano; untick "Hear only my piano" to hear the app)'; }
       refreshDevices();
     } catch (e) { $('micmsg').textContent = 'Mic error: ' + e.message; }
   };

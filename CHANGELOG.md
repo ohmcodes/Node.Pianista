@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.0 — Feedback
+- More hit effects + combo banners, metronome, backing modes, real hear-only-my-piano mute (master gain), volume persisted.
+
 ## 0.7.0 — Import
 - MIDI/MusicXML/audio/video import, record-to-lesson, offline transcriber, 9 background effects, volume, black-key hand colors, icon theme toggle + colored accent dropdown, Pianista branding, favicon.
 
