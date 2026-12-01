@@ -12,6 +12,11 @@
 - Dark/light theme with accent color dropdown
 - Accounts: guest (local), Google, itch.io sign-in (needs client IDs in .env); Bearer-token sessions; progress syncs to the account (max-merge, offline-safe)
 - Community ratings (average shown on cards) and per-sheet comments
+- Sheet editor (#/edit): blank template or fork any sheet; piano-roll with draggable/resizable notes, hand colors, snap, zoom, note letters, lyrics; preview playback; save on device, import/export JSON
+- Print / save as PDF: engraved grand staff (noteheads, stems, ledger lines, lyrics, optional letter names)
+- Share to community (signed in): validated, license required, owner-only updates; shows in the library with creator
+- Full-screen button and hide-panel button in the player (iOS fallback included)
+- LAN HTTPS (self-signed) so tablets/phones can use the microphone: https://<pc-ip>:3020
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 

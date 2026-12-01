@@ -35,3 +35,20 @@ test('auth + progress merge + ratings + comments', async () => {
   assert.equal((await call('/api/comments/bad id!', 'POST', { text: 'x' }, a.token)).status, 400);
   assert.equal((await call('/api/auth/google', 'POST', { credential: 'x' })).status, 400); // not configured
 });
+
+test('community publish validates, owns and indexes sheets', async () => {
+  const { json: a } = await call('/api/auth/dev', 'POST', { name: 'cara' });
+  const { json: b } = await call('/api/auth/dev', 'POST', { name: 'dan' });
+  const lesson = { title: 'My Tune', composer: 'Cara', level: 'beginner', genre: 'folk', bpm: 90, license: 'CC0', timeSig: [4, 4], tracks: [{ hand: 'R', notes: [{ t: 0, d: 1, midi: 60, lyric: 'la' }, { t: 1, d: 1, midi: 62 }] }] };
+  assert.equal((await call('/api/community/sheets', 'POST', { lesson })).status, 401);
+  assert.equal((await call('/api/community/sheets', 'POST', { lesson: { ...lesson, license: 'All rights reserved' } }, a.token)).status, 400);
+  assert.equal((await call('/api/community/sheets', 'POST', { lesson: { ...lesson, tracks: [{ hand: 'R', notes: [{ t: 0, d: 1, midi: 5 }] }] } }, a.token)).status, 400);
+  const { json: ok } = await call('/api/community/sheets', 'POST', { lesson }, a.token);
+  assert.match(ok.id, /^c-\d+-[a-f0-9]{8}$/);
+  const idx = await (await fetch(`${base}/sheets/index.json`)).json();
+  const item = idx.items.find((s) => s.id === ok.id);
+  assert.equal(item.creator, 'cara'); assert.equal(item.noteCount, 2);
+  assert.equal((await call('/api/community/sheets', 'POST', { lesson: { ...lesson, communityId: ok.id } }, b.token)).status, 403); // not owner
+  assert.equal((await call(`/api/community/sheets/${ok.id}`, 'DELETE', null, b.token)).status, 403);
+  assert.equal((await call(`/api/community/sheets/${ok.id}`, 'DELETE', null, a.token)).status, 200);
+});

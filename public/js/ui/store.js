@@ -1,6 +1,6 @@
 // Local-first persistence (guest / localStorage). Server sync is layered on in the accounts phase.
 const KEY = 'pianista.v1';
-const blank = () => ({ progress: {}, ratings: {}, prefs: { mode: 'dark', accent: 'cyan' }, settings: {} });
+const blank = () => ({ mine: {}, progress: {}, ratings: {}, prefs: { mode: 'dark', accent: 'cyan' }, settings: {} });
 let data;
 try { data = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { data = blank(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* private mode */ } };
@@ -9,6 +9,9 @@ export const store = {
   onChange: () => {}, // set by account.js to trigger cloud sync
   save,
   get: () => data,
+  /** User-made sheets live on this device (id "my-…") until published. */
+  saveSheet(s) { data.mine[s.id] = s; save(); },
+  deleteSheet(id) { delete data.mine[id]; save(); },
   setPref(k, v) { data.prefs[k] = v; save(); },
   setSetting(k, v) { data.settings[k] = v; save(); },
   rate(id, n) { data.ratings[id] = n; save(); this.onChange(); },

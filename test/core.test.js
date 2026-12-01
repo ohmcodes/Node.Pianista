@@ -40,3 +40,22 @@ test('detects a chord', () => {
 test('silence detects nothing', () => {
   assert.equal(detectNotes(new Float32Array(8192).fill(-110), 48000, 16384, range).size, 0);
 });
+
+import { engrave, printHtml } from '../public/js/editor/engrave.js';
+import { validateLesson, finalizeLesson, nearestValue } from '../public/js/shared/lesson.js';
+
+test('lesson validation + finalize', () => {
+  const l = { title: 'x', level: 'beginner', bpm: 100, license: 'CC0', tracks: [{ hand: 'R', notes: [{ t: 0, d: 1, midi: 60 }] }] };
+  assert.equal(validateLesson(l), null);
+  assert.ok(validateLesson({ ...l, bpm: 5 })); assert.ok(validateLesson({ ...l, tracks: [{ hand: 'X', notes: [] }] }));
+  const f = finalizeLesson(l); assert.deepEqual([f.minMidi, f.duration, f.noteCount], [60, 1, 1]);
+  assert.equal(nearestValue(0.98), 1); assert.equal(nearestValue(1.47), 1.5);
+});
+
+test('engraver produces svg systems with notes and escapes text', () => {
+  const l = { title: '<b>', composer: 'c', bpm: 90, level: 'beginner', license: 'CC0', timeSig: [4, 4],
+    tracks: [{ hand: 'R', notes: Array.from({ length: 10 }, (_, i) => ({ t: i, d: 1, midi: 60 + (i % 5), lyric: i === 0 ? 'a<' : undefined })) }, { hand: 'L', notes: [{ t: 0, d: 4, midi: 48 }] }] };
+  const sys = engrave(l); assert.equal(sys.length, 1);
+  assert.ok(sys[0].startsWith('<svg') && (sys[0].match(/<ellipse/g) || []).length === 11);
+  const html = printHtml(l); assert.ok(!html.includes('<b>') && html.includes('&lt;b&gt;') && html.includes('a&lt;'));
+});

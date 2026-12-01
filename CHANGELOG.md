@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.0 — Editor
+- Piano-roll sheet editor, staff engraver + print/PDF, community publish API, lyrics shown on falling notes, fullscreen + hide panel, HTTPS dev server for LAN microphone.
+
 ## 0.3.0 — Accounts
 - node:sqlite database, Google/itch/guest sign-in, progress sync, community ratings + comments, API tests.
 

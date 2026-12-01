@@ -129,6 +129,7 @@ export class Stage {
         g.fillStyle = 'rgba(5,10,25,.9)'; g.font = `600 ${Math.min(14, w * 0.5)}px system-ui`; g.textAlign = 'center';
         g.fillText(this.label(e.midi), x + w / 2, b - 5);
       }
+      if (e.lyric && top > 14) { g.fillStyle = css.getPropertyValue('--text').trim() || '#fff'; g.font = '600 13px system-ui'; g.textAlign = 'center'; g.fillText(e.lyric, x + w / 2, top - 5); }
       g.globalAlpha = 1;
     }
     // hit line glow

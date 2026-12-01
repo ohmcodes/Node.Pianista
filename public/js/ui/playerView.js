@@ -4,24 +4,25 @@ import { Synth } from '../audio/synth.js';
 import { Mic } from '../mic/mic.js';
 import { store } from './store.js';
 import { api, auth } from '../api.js';
-import { loadIndex, esc } from './library.js';
+import { loadIndex, allItems, loadSheet, esc } from './library.js';
 
 const synth = new Synth(); // shared across lessons so the AudioContext is created once
 
 export async function renderPlayer(view, id) {
   const idx = await loadIndex();
-  const meta = idx.items.find((s) => s.id === id);
+  const meta = (await allItems()).find((s) => s.id === id);
   if (!meta) { view.innerHTML = '<p>Sheet not found. <a href="#/">Back to library</a></p>'; return null; }
-  const sheet = await (await fetch(`sheets/${meta.path}`)).json();
+  const sheet = await loadSheet(meta);
   const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, vfx: true, bg: true, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', ...store.get().settings };
 
   view.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
       <div><a href="#/">← Library</a> &nbsp; <b>${esc(sheet.title)}</b> <span class="muted">${esc(sheet.composer)} · ${esc(sheet.level)} · ${sheet.hands.join('+')}</span></div>
       <small class="muted">${esc(sheet.license)}</small></div>
-    <div class="player">
+    <div class="player" id="pl">
       <div class="stagewrap" id="sw"><canvas id="cv"></canvas>
         <div class="hud"><span id="score">0</span><span id="combo"></span><span id="status"></span></div>
+        <div class="fab"><button id="pp" title="Start / pause">▶</button><button id="tp" title="Show / hide panel">☰</button><button id="fs" title="Full screen">⛶</button></div>
         <div class="overlay" id="ov"><div class="box" id="ovb"></div></div></div>
       <div class="panel">
         <div class="row"><button class="primary" id="go">Start</button><button id="rs">Restart</button></div>
@@ -43,6 +44,22 @@ export async function renderPlayer(view, id) {
         <small class="muted" id="micmsg">Or tap the on-screen keys.</small>
       </div></div>`;
   const $ = (q) => view.querySelector('#' + q);
+
+  const pl = $('pl');
+  const setGo = (t) => { $('go').textContent = t; $('pp').textContent = t === 'Pause' ? '⏸' : '▶'; };
+  // panel hide/show (remembered) + full screen. iOS Safari has no element fullscreen -> CSS "pseudo" fullscreen fallback.
+  const setPanel = (hidden) => { pl.classList.toggle('nopanel', hidden); S.panelHidden = hidden; store.setSetting('panelHidden', hidden); setTimeout(() => stage.resize(), 50); };
+  $('tp').onclick = () => setPanel(!pl.classList.contains('nopanel'));
+  const isFull = () => !!document.fullscreenElement || pl.classList.contains('pseudo');
+  $('fs').onclick = async () => {
+    if (isFull()) { if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); pl.classList.remove('pseudo'); }
+    else { try { await pl.requestFullscreen({ navigationUI: 'hide' }); } catch { pl.classList.add('pseudo'); } setPanel(true); }
+    setTimeout(() => stage.resize(), 100);
+  };
+  const onFs = () => { if (!document.fullscreenElement) pl.classList.remove('pseudo'); setTimeout(() => stage.resize(), 100); };
+  document.addEventListener('fullscreenchange', onFs);
+  $('pp').onclick = () => $('go').click();
+  if (S.panelHidden) pl.classList.add('nopanel');
 
   const player = new Player(synth); player.load(sheet);
   const stage = new Stage($('cv'), player); stage.setSheet(sheet); stage.resize();
@@ -83,15 +100,15 @@ export async function renderPlayer(view, id) {
     ov(`<h2>${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</h2><p>Score <b>${s.score}</b> · Accuracy ${(r.acc * 100) | 0}%</p>
       <p><span style="color:${GRADE_COLORS.perfect}">Perfect ${s.perfect}</span> · <span style="color:${GRADE_COLORS.good}">Good ${s.good}</span> · <span style="color:${GRADE_COLORS.bad}">Bad ${s.bad}</span> · <span style="color:${GRADE_COLORS.missed}">Missed ${s.missed}</span></p>
       <button class="primary" id="again">Play again</button>`);
-    $('again').onclick = () => { ov(''); player.restart(); $('go').textContent = 'Pause'; };
-    $('go').textContent = 'Start';
+    $('again').onclick = () => { ov(''); player.restart(); setGo('Pause'); };
+    setGo('Start');
   };
   stage.onPress = (m) => player.noteOn(m, 'screen');
 
   $('go').onclick = () => {
-    if (player.running) { player.pause(); $('go').textContent = 'Resume'; } else { ov(''); player.start(); $('go').textContent = 'Pause'; }
+    if (player.running) { player.pause(); setGo('Resume'); } else { ov(''); player.start(); setGo('Pause'); }
   };
-  $('rs').onclick = () => { ov(''); player.restart(); $('go').textContent = 'Pause'; };
+  $('rs').onclick = () => { ov(''); player.restart(); setGo('Pause'); };
 
   // microphone
   const refreshDevices = async () => {
@@ -134,5 +151,5 @@ export async function renderPlayer(view, id) {
   raf = requestAnimationFrame(frame);
   window.__pianista = { player, stage, mic, synth }; // debugging / tests
 
-  return () => { cancelAnimationFrame(raf); mic.stop(); player.pause(); };
+  return () => { cancelAnimationFrame(raf); mic.stop(); player.pause(); document.removeEventListener('fullscreenchange', onFs); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
 }

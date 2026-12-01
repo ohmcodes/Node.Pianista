@@ -16,6 +16,13 @@ export function renderHelp(view) {
     <li><b>Check</b>: <i>Pitch</i> needs the right notes; <i>Rhythm only</i> just needs you to play at the right moment.</li>
     <li>Speed, note letters / Do-Re-Mi / off, key colors and hit effects are all toggleable.</li>
   </ul>
+  <h2>Microphone on a tablet / phone</h2><ul><li>Browsers only allow the mic on <b>https://</b> or localhost. Run <code>npm start</code> on your PC and open the <b>https://&lt;pc-ip&gt;:3020</b> address it prints on the tablet (accept the certificate warning once). Plain <code>http://ip:3019</code> cannot use the mic.</li></ul>
+  <h2>Create your own sheets</h2><ul>
+    <li><b>Create</b> opens a blank piano roll (or edit any sheet - it forks a copy). Click to add notes, drag to move, drag the right edge to resize, right-click to delete. Blue = right hand (melody/voice), orange = left hand (chords).</li>
+    <li>Select a note to type a <b>lyric</b>. Lyrics show on the falling notes and in print.</li>
+    <li><b>Print / PDF</b> makes an engraved staff sheet; choose "Save as PDF" in the print dialog.</li>
+    <li><b>Share to community</b> (sign in first) publishes it for everyone; pick a license and confirm you have the right to share it.</li></ul>
+  <h2>Full screen</h2><ul><li>Use the ⛶ button on the stage; ☰ hides or shows the settings panel.</li></ul>
   <h2>Progress &amp; ratings</h2><ul><li>Stars and best scores save on this device (guest). Click the stars on a sheet to rate it.</li></ul>
   <h2>Coming next</h2><p class="muted">Sheet editor, multi-track composer with MP3 export, mini-game leaderboard, import from MIDI/MusicXML/audio, accounts and community sharing. See FEATURES.md.</p>
   </div>`;

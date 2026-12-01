@@ -5,6 +5,7 @@ services:
     env_file: [.env]
     volumes:
       - sheets:/app/public/sheets/harvested
+      - community:/app/public/sheets/community
       - data:/app/data
     restart: unless-stopped
   harvester:
@@ -13,8 +14,10 @@ services:
     env_file: [.env]
     volumes:
       - sheets:/app/public/sheets/harvested
+      - community:/app/public/sheets/community
       - data:/app/data
     restart: unless-stopped
 volumes:
   sheets:
+  community:
   data:

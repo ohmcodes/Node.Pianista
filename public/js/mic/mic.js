@@ -18,7 +18,7 @@ export class Mic {
 
   async start(deviceId) {
     this.stop();
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone needs HTTPS or localhost.');
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('The browser blocks the microphone on plain http://IP addresses. Open the https:// address instead (port ' + (Number(location.port) + 1) + ', accept the certificate warning once) or use localhost.');
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });

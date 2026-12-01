@@ -11,6 +11,7 @@ npm run build:sheets   # compile starter sheets
 npm start              # http://localhost:3019
 npm test
 ```
+Tablet/phone mic needs HTTPS: `npm start` also serves https://<your-pc-ip>:3020 (self-signed; accept the warning once).
 Docker: `docker compose up --build` (web on 3019 + daily sheet harvester).
 
 ## Status

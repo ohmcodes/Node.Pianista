@@ -16,11 +16,24 @@ export async function loadIndex() {
   return cache;
 }
 
+/** Index items = server/static index + this device's own sheets (flagged local). */
+export async function allItems() {
+  const idx = await loadIndex();
+  const mine = Object.values(store.get().mine).map(({ tracks, ...m }) => ({ ...m, local: true, path: '' }));
+  return [...mine, ...idx.items];
+}
+
+/** Fetch the full lesson for an index item (local sheets come from localStorage). */
+export async function loadSheet(meta) {
+  if (meta.local) return store.get().mine[meta.id];
+  return (await fetch(`sheets/${meta.path}`)).json();
+}
+
 export const starsHtml = (n, cls = '') => [1, 2, 3, 4, 5].map((i) => `<span class="${i <= n ? 'on' : ''} ${cls}" data-s="${i}">★</span>`).join('');
 
 export async function renderLibrary(view) {
-  const idx = await loadIndex();
-  const genres = [...new Set(idx.items.map((s) => s.genre))].sort();
+  const idx = await loadIndex(); idx.all = await allItems();
+  const genres = [...new Set(idx.all.map((s) => s.genre))].sort();
   view.innerHTML = `
     <div class="toolbar">
       <input id="q" placeholder="Search ${idx.count} sheets…">
@@ -37,14 +50,14 @@ export async function renderLibrary(view) {
   const draw = () => {
     const q = $('q').value.toLowerCase(), g = $('g').value, l = $('l').value, h = $('h').value, n = +$('n').value;
     const fresh = (s, days) => s.addedAt && Date.now() - Date.parse(s.addedAt) < days * 864e5;
-    list = idx.items.filter((s) => (!g || s.genre === g) && (!l || s.level === l) && (!h || s.hands.includes(h)) && (!n || fresh(s, n)) &&
+    list = idx.all.filter((s) => (!g || s.genre === g) && (!l || s.level === l) && (!h || s.hands.includes(h)) && (!n || fresh(s, n)) &&
       (!q || `${s.title} ${s.composer} ${s.genre}`.toLowerCase().includes(q)));
     const st = store.get();
     $('grid').innerHTML = list.slice(0, shown).map((s) => {
       const p = st.progress[s.id]; const my = st.ratings[s.id] || 0;
       return `<div class="card" data-id="${esc(s.id)}">
-        <h3>${esc(s.title)} ${fresh(s, 2) ? '<span class="chip lv">New</span>' : ''}</h3><small>${esc(s.composer)}</small>
-        <div><span class="chip lv">${esc(s.level)}</span><span class="chip">${esc(s.genre)}</span><span class="chip">${s.hands.join('+')}</span></div>
+        <h3>${esc(s.title)} ${fresh(s, 2) ? '<span class="chip lv">New</span>' : ''}</h3><small>${esc(s.composer)}${s.creator && !s.local && String(s.id).startsWith('c-') ? ' · by ' + esc(s.creator) : ''}</small>
+        <div><span class="chip lv">${esc(s.level)}</span><span class="chip">${esc(s.genre)}</span><span class="chip">${s.hands.join('+')}</span>${s.local ? '<span class="chip lv">My sheet</span>' : ''}${String(s.id).startsWith('c-') ? '<span class="chip lv">Community</span>' : ''}</div>
         <div class="stars" data-id="${esc(s.id)}" title="Your rating">${starsHtml(my)} ${community[s.id] ? `<small class="muted">${community[s.id].avg} (${community[s.id].n})</small>` : ''}</div>
         <small>${p ? `Best ${p.best} · ${'★'.repeat(p.stars)} · ${p.plays}×` : 'Not played yet'} · ${esc(s.license)}</small></div>`;
     }).join('') || '<p class="muted">No sheets match.</p>';

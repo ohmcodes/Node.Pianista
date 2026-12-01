@@ -23,7 +23,7 @@ export class Synth {
     const decay = Math.max(0.6, 3.2 - (midi - 36) * 0.04) * (0.6 + dur * 0.4);
     const out = ctx.createGain(); out.gain.value = 0;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, 1500 + vel * 4000 + f);
-    out.connect(lp).connect(this.master);
+    out.connect(lp).connect(this.out || this.master);
     const peak = 0.32 * vel;
     out.gain.setValueAtTime(0, t0);
     out.gain.linearRampToValueAtTime(peak, t0 + 0.004);
@@ -45,4 +45,18 @@ export class Synth {
     const ng = ctx.createGain(); ng.gain.value = 0.05 * vel;
     ns.connect(ng).connect(out); ns.start(t0);
   }
+}
+
+/** Scheduled playback of a lesson (editor preview). Returns {stop(), startedAt, ctx} - stop() silences everything. */
+export function playLesson(synth, lesson, fromBeat = 0) {
+  synth.init(); synth.resume();
+  const ctx = synth.ctx; const bus = ctx.createGain(); bus.connect(synth.master);
+  const bps = lesson.bpm / 60; const t0 = ctx.currentTime + 0.1;
+  const prev = synth.out; synth.out = bus;
+  for (const tr of lesson.tracks) for (const n of tr.notes) {
+    if (n.t + n.d <= fromBeat) continue;
+    synth.noteOn(n.midi, 0.75, n.d / bps, Math.max(0, (n.t - fromBeat) / bps) + 0.1);
+  }
+  synth.out = prev;
+  return { ctx, t0, fromBeat, bps, stop() { bus.gain.cancelScheduledValues(0); bus.gain.setTargetAtTime(0, ctx.currentTime, 0.03); setTimeout(() => bus.disconnect(), 300); }, beat() { return fromBeat + (ctx.currentTime - t0) * bps; } };
 }
