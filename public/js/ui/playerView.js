@@ -13,7 +13,8 @@ export async function renderPlayer(view, id, opts = {}) {
   const meta = (await allItems()).find((s) => s.id === id);
   if (!meta) { view.innerHTML = '<p>Sheet not found. <a href="#/">Back to library</a></p>'; return null; }
   const sheet = await loadSheet(meta);
-  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, muteKeys: false, vfx: true, bg: true, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', ...store.get().settings };
+  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', speed: 1, backing: true, muteKeys: false, vfx: true, bgStyle: 'aurora', volume: 0.8, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#2563eb', colorLB: '#c2410c', ...store.get().settings };
+  if (S.bg === false) S.bgStyle = 'off'; // migrate the old on/off checkbox
 
   if (opts.game) Object.assign(S, { mode: 'follow', hands: 'B', check: 'pitch' }); // challenge rules are fixed
   view.innerHTML = `
@@ -32,12 +33,14 @@ export async function renderPlayer(view, id, opts = {}) {
         <label>Check <select id="check"><option value="pitch">Pitch</option><option value="rhythm">Rhythm only</option></select></label>
         <label>Notes <select id="labels"><option value="letters">Letters</option><option value="solfege">Do Re Mi</option><option value="off">Off</option></select></label>
         <label>Speed <input id="speed" type="range" min="0.4" max="1.5" step="0.05"><b id="sv"></b></label>
+        <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05"></label>
         <label>Backing sound <input id="backing" type="checkbox"></label>
         <label title="Hear only your own piano: the app stops sounding the keys you press">Mute my key sounds <input id="muteKeys" type="checkbox"></label>
         <label>Hit effects <input id="vfx" type="checkbox"></label>
-        <label>Moving background <input id="bg" type="checkbox"></label>
-        <label>Right color <input id="cR" type="color"></label>
-        <label>Left color <input id="cL" type="color"></label>
+        <label>Background <select id="bgStyle"><option value="aurora">Aurora + stars</option><option value="warp">Warp speed</option><option value="synthwave">Synthwave grid</option><option value="waves">Waves</option><option value="fireflies">Fireflies</option><option value="notes">Floating notes</option><option value="equalizer">Equalizer</option><option value="mix">Everything</option><option value="off">Off</option></select></label>
+        <label>Right hand <span class="row" style="gap:4px;flex-wrap:nowrap"><input id="cR" type="color" title="White keys"><input id="cRB" type="color" title="Black keys"></span></label>
+        <label>Left hand <span class="row" style="gap:4px;flex-wrap:nowrap"><input id="cL" type="color" title="White keys"><input id="cLB" type="color" title="Black keys"></span></label>
+        <small class="muted" style="margin-top:-6px">First swatch = white keys, second = black keys.</small>
         <hr style="border-color:var(--line);width:100%">
         <label>Microphone <select id="dev"><option value="">Default</option></select></label>
         <button id="mic">Enable microphone</button>
@@ -69,7 +72,8 @@ export async function renderPlayer(view, id, opts = {}) {
 
   const apply = () => {
     player.applySettings({ mode: S.mode, hands: S.hands, check: S.check, speed: S.speed, backing: S.backing });
-    Object.assign(stage.opts, { labels: S.labels, vfx: S.vfx, bg: S.bg, colorR: S.colorR, colorL: S.colorL });
+    Object.assign(stage.opts, { labels: S.labels, vfx: S.vfx, bg: S.bgStyle !== 'off', bgStyle: S.bgStyle, colorR: S.colorR, colorL: S.colorL, colorRB: S.colorRB, colorLB: S.colorLB });
+    synth.setVolume(S.volume);
     mic.sens = S.sens;
     $('sv').textContent = S.speed.toFixed(2) + '×';
   };
@@ -78,7 +82,7 @@ export async function renderPlayer(view, id, opts = {}) {
     el.oninput = el.onchange = () => { S[key] = type === 'checked' ? el.checked : (el.type === 'range' ? +el.value : el.value); store.setSetting(key, S[key]); apply(); };
   };
   bind('mode', 'mode'); bind('hands', 'hands'); bind('check', 'check'); bind('labels', 'labels'); bind('speed', 'speed');
-  bind('backing', 'backing', 'checked'); bind('muteKeys', 'muteKeys', 'checked'); bind('vfx', 'vfx', 'checked'); bind('bg', 'bg', 'checked'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('sens', 'sens');
+  bind('backing', 'backing', 'checked'); bind('muteKeys', 'muteKeys', 'checked'); bind('vfx', 'vfx', 'checked'); bind('bgStyle', 'bgStyle'); bind('volume', 'volume'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('cRB', 'colorRB'); bind('cLB', 'colorLB'); bind('sens', 'sens');
   if (opts.game) ['mode', 'hands', 'check'].forEach((k) => { $(k).disabled = true; });
   apply();
   mic.setRange(stage.lo, stage.hi);

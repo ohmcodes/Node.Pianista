@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { levelOf } from '../../functions/midi.js';
+import { levelOf } from '../../public/js/shared/midi.js';
 import { rebuildIndex } from '../../functions/notation.js';
 
 const sheets = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'sheets');

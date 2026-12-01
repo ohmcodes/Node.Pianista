@@ -29,7 +29,7 @@ communityRouter.post('/sheets', requireUser, rateLimit({ windowMs: 3600_000, max
     id, title: src.title.trim(), composer: String(src.composer || '').trim(), genre: String(src.genre || 'other').slice(0, 20), level: src.level,
     bpm: src.bpm, key: String(src.key || '').slice(0, 6), timeSig: Array.isArray(src.timeSig) ? src.timeSig.slice(0, 2).map(Number) : [4, 4],
     tracks: src.tracks.map((t) => ({ hand: t.hand, role: t.hand === 'R' ? 'melody' : 'chords', notes: t.notes })),
-    license: src.license, source: 'Node.Pianista community', creator: req.user.name, creatorId: req.user.id, addedAt: new Date().toISOString(),
+    license: src.license, source: 'Pianista community', creator: req.user.name, creatorId: req.user.id, addedAt: new Date().toISOString(),
   });
   fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(clean));
   rebuildIndex(sheetsDir);

@@ -1,7 +1,7 @@
 // Public, non-secret app config (also mirrored in public/js/config.js for offline clients).
 export function config() {
   return {
-    name: 'Node.Pianista',
+    name: 'Pianista',
     github: process.env.GITHUB_URL || 'https://github.com/ohmcodes/Node.Pianista',
     donate: {
       buymeacoffee: 'https://www.buymeacoffee.com/ohmcodes',

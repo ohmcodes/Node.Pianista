@@ -7,7 +7,7 @@ export const GRADE_COLORS = { perfect: '#22d3ee', good: '#4ade80', bad: '#fbbf24
 export class Stage {
   constructor(canvas, player) {
     this.c = canvas; this.g = canvas.getContext('2d'); this.p = player;
-    this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', vfx: true, bg: true };
+    this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#2563eb', colorLB: '#c2410c', vfx: true, bg: true, bgStyle: 'aurora' };
     this.pressed = new Map(); this.held = new Map(); this.parts = []; this.pops = [];
     this.lo = 48; this.hi = 83;
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
@@ -59,37 +59,94 @@ export class Stage {
     this.hitY = this.H - this.kh;
   }
 
-  /** Moving background: drifting aurora glows + parallax stars. Speed follows tempo, brightness pulses on hits. */
+  /** Animated backgrounds. Speed follows tempo; brightness pulses on every hit (this.hitPulse). */
   drawBackground(g, dt, css) {
-    const bgS = this.bgState || (this.bgState = {
-      t: 0, pulse: 0,
-      stars: Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: 0.2 + Math.random() * 0.8, tw: Math.random() * 6 })),
-    });
+    const st = this.bgState || (this.bgState = { t: 0, pulse: 0, stars: [], flies: [], notes: [], bars: [] });
     const light = document.documentElement.dataset.theme === 'light';
     const accent = css.getPropertyValue('--accent').trim() || '#22d3ee';
-    const speed = (this.p.running && !this.p.waiting ? this.p.bps : 0.25) * 0.012 + 0.004;
-    bgS.t += dt; bgS.pulse = Math.max(0, bgS.pulse - dt * 1.6);
-    if (this.hitPulse) { bgS.pulse = 1; this.hitPulse = 0; }
-    const H = this.hitY, W = this.W, a = (light ? 0.16 : 0.2) + bgS.pulse * 0.18;
-    const blobs = [[accent, 0.25, 0.3, 0.9], [this.opts.colorR, 0.7, 0.5, 1.3], [this.opts.colorL, 0.5, 0.8, 1.7]];
-    blobs.forEach(([col, bx, by, sp], i) => {
-      const cx = W * (bx + 0.22 * Math.sin(bgS.t * 0.17 * sp + i * 2)), cy = H * (by + 0.2 * Math.cos(bgS.t * 0.13 * sp + i));
-      const r = Math.max(W, H) * (0.45 + 0.06 * Math.sin(bgS.t * 0.5 + i));
-      const rg = g.createRadialGradient(cx, cy, 0, cx, cy, r);
-      rg.addColorStop(0, col + '55'); rg.addColorStop(1, col + '00');
-      g.globalAlpha = a * 2.2; g.fillStyle = rg; g.fillRect(0, 0, W, H);
-    });
-    g.fillStyle = light ? '#1e3a8a' : '#ffffff';
-    for (const s of bgS.stars) {
-      s.y += speed * s.z * dt * 60; if (s.y > 1) { s.y = 0; s.x = Math.random(); }
-      g.globalAlpha = (0.15 + 0.5 * Math.abs(Math.sin(bgS.t * 1.5 + s.tw))) * s.z * (0.6 + bgS.pulse);
-      const sz = 0.8 + s.z * 1.8; g.fillRect(s.x * W, s.y * H, sz, sz * (1 + speed * 60));
-    }
-    g.globalAlpha = 1;
+    const W = this.W, H = this.hitY, style = this.opts.bgStyle || 'aurora';
+    const moving = this.p.running && !this.p.waiting;
+    const speed = (moving ? this.p.bps : 0.3) * 0.012 + 0.004;
+    st.t += dt; st.pulse = Math.max(0, st.pulse - dt * 1.6); if (this.hitPulse) { st.pulse = 1; this.hitPulse = 0; }
+    const ink = light ? '#1e3a8a' : '#ffffff'; const P = st.pulse;
+    const cols = [accent, this.opts.colorR, this.opts.colorL];
+    const rnd = Math.random;
+    const aurora = () => {
+      [[accent, 0.25, 0.3, 0.9], [this.opts.colorR, 0.7, 0.5, 1.3], [this.opts.colorL, 0.5, 0.8, 1.7]].forEach(([col, bx, by, sp], i) => {
+        const cx = W * (bx + 0.22 * Math.sin(st.t * 0.17 * sp + i * 2)), cy = H * (by + 0.2 * Math.cos(st.t * 0.13 * sp + i));
+        const r = Math.max(W, H) * (0.45 + 0.06 * Math.sin(st.t * 0.5 + i));
+        const rg = g.createRadialGradient(cx, cy, 0, cx, cy, r); rg.addColorStop(0, col + '55'); rg.addColorStop(1, col + '00');
+        g.globalAlpha = ((light ? 0.16 : 0.2) + P * 0.18) * 2.2; g.fillStyle = rg; g.fillRect(0, 0, W, H);
+      }); g.globalAlpha = 1;
+    };
+    const stars = () => {
+      if (!st.stars.length) st.stars = Array.from({ length: 70 }, () => ({ x: rnd(), y: rnd(), z: 0.2 + rnd() * 0.8, tw: rnd() * 6 }));
+      g.fillStyle = ink;
+      for (const s of st.stars) {
+        s.y += speed * s.z * dt * 60; if (s.y > 1) { s.y = 0; s.x = rnd(); }
+        g.globalAlpha = (0.15 + 0.5 * Math.abs(Math.sin(st.t * 1.5 + s.tw))) * s.z * (0.6 + P);
+        const sz = 0.8 + s.z * 1.8; g.fillRect(s.x * W, s.y * H, sz, sz * (1 + speed * 60));
+      } g.globalAlpha = 1;
+    };
+    const warp = () => { // starfield flying outward from the centre
+      if (st.warp?.length !== 90) st.warp = Array.from({ length: 90 }, () => ({ a: rnd() * 6.283, r: rnd(), s: 0.3 + rnd() }));
+      const cx = W / 2, cy = H * 0.55, R = Math.hypot(W, H) / 2; g.lineCap = 'round';
+      for (const s of st.warp) {
+        const prev = s.r; s.r += dt * (0.12 + speed * 14) * s.s * (1 + P); if (s.r > 1) { s.r = 0; s.a = rnd() * 6.283; continue; }
+        const x1 = cx + Math.cos(s.a) * prev * prev * R, y1 = cy + Math.sin(s.a) * prev * prev * R, x2 = cx + Math.cos(s.a) * s.r * s.r * R, y2 = cy + Math.sin(s.a) * s.r * s.r * R;
+        g.strokeStyle = cols[((s.s * 7) | 0) % 3]; g.globalAlpha = Math.min(1, s.r * 1.4) * (light ? 0.5 : 0.8); g.lineWidth = 0.6 + s.r * 2.4; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+      } g.globalAlpha = 1;
+    };
+    const synth = () => { // retro sun + perspective grid scrolling toward you
+      const hy = H * 0.55; const sg = g.createLinearGradient(0, hy - H * 0.35, 0, hy); sg.addColorStop(0, this.opts.colorL + 'cc'); sg.addColorStop(1, this.opts.colorR + '88');
+      g.fillStyle = sg; g.globalAlpha = 0.55 + P * 0.25; g.beginPath(); g.arc(W / 2, hy, H * 0.3, Math.PI, 0); g.fill();
+      g.globalAlpha = 1; g.strokeStyle = accent; g.lineWidth = 1;
+      const off = (st.t * (0.25 + speed * 10)) % 1;
+      for (let i = 0; i < 12; i++) { const p = ((i + off) / 12) ** 2.2, y = hy + p * (H - hy); g.globalAlpha = 0.15 + p * 0.5 + P * 0.15; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      for (let i = -10; i <= 10; i++) { g.globalAlpha = 0.25; g.beginPath(); g.moveTo(W / 2 + i * 8, hy); g.lineTo(W / 2 + i * W * 0.11, H); g.stroke(); } g.globalAlpha = 1;
+    };
+    const waves = () => {
+      for (let k = 0; k < 4; k++) {
+        const amp = H * (0.04 + 0.03 * k) * (1 + P * 1.2), base = H * (0.55 + k * 0.1);
+        g.beginPath(); g.moveTo(0, H);
+        for (let x = 0; x <= W; x += 8) g.lineTo(x, base + Math.sin(x * 0.012 * (1 + k * 0.3) + st.t * (0.6 + k * 0.35)) * amp + Math.sin(x * 0.005 + st.t * 0.4) * amp * 0.6);
+        g.lineTo(W, H); g.closePath(); g.fillStyle = cols[k % 3] + (light ? '22' : '2e'); g.fill();
+      }
+    };
+    const flies = () => {
+      if (st.flies.length < 46) st.flies = Array.from({ length: 46 }, () => ({ x: rnd(), y: rnd(), p: rnd() * 6, s: 0.02 + rnd() * 0.05, c: (rnd() * 3) | 0 }));
+      for (const f of st.flies) {
+        f.x += Math.cos(st.t * 0.4 + f.p) * f.s * dt; f.y += Math.sin(st.t * 0.5 + f.p * 1.7) * f.s * dt - speed * 0.12 * dt; if (f.y < -0.05) f.y = 1.05; f.x = (f.x + 1) % 1;
+        const a = (0.35 + 0.5 * Math.abs(Math.sin(st.t * 1.2 + f.p))) * (0.6 + P * 0.8), r = 3 + P * 4;
+        const rg = g.createRadialGradient(f.x * W, f.y * H, 0, f.x * W, f.y * H, r * 3); rg.addColorStop(0, cols[f.c] + 'cc'); rg.addColorStop(1, cols[f.c] + '00');
+        g.globalAlpha = Math.min(1, a); g.fillStyle = rg; g.fillRect(f.x * W - r * 3, f.y * H - r * 3, r * 6, r * 6);
+      } g.globalAlpha = 1;
+    };
+    const notes = () => {
+      if (st.notes.length < 22) st.notes = Array.from({ length: 22 }, () => ({ x: rnd(), y: rnd(), s: 0.03 + rnd() * 0.06, z: 14 + rnd() * 26, g: rnd() < 0.5 ? '♪' : '♫', p: rnd() * 6, c: (rnd() * 3) | 0 }));
+      g.textAlign = 'center';
+      for (const n of st.notes) {
+        n.y -= (n.s + speed * 0.6) * dt * (1 + P); if (n.y < -0.1) { n.y = 1.1; n.x = rnd(); }
+        g.globalAlpha = (light ? 0.22 : 0.3) + P * 0.25; g.fillStyle = cols[n.c]; g.font = `${n.z * (1 + P * 0.25)}px serif`;
+        g.fillText(n.g, (n.x + Math.sin(st.t * 0.8 + n.p) * 0.03) * W, n.y * H);
+      } g.globalAlpha = 1;
+    };
+    const eq = () => { // equalizer bars; hits kick the bar nearest the struck key
+      const n = Math.max(16, Math.floor(W / 22)); if (st.bars.length !== n) st.bars = new Array(n).fill(0);
+      if (this.lastHitX != null) { const i = Math.min(n - 1, Math.floor((this.lastHitX / W) * n)); for (let d = -2; d <= 2; d++) if (st.bars[i + d] !== undefined) st.bars[i + d] = Math.max(st.bars[i + d], 1 - Math.abs(d) * 0.25); this.lastHitX = null; }
+      const w = W / n;
+      for (let i = 0; i < n; i++) {
+        st.bars[i] = Math.max(0.04 + 0.03 * Math.sin(st.t * 2 + i), st.bars[i] - dt * 0.9);
+        const h = st.bars[i] * H * 0.7; g.fillStyle = cols[i % 3]; g.globalAlpha = 0.28 + st.bars[i] * 0.4; g.fillRect(i * w + 2, H - h, w - 4, h);
+      } g.globalAlpha = 1;
+    };
+    const layers = { aurora: [aurora, stars], stars: [stars], warp: [aurora, warp], synthwave: [synth], waves: [waves], fireflies: [aurora, flies], notes: [aurora, notes], equalizer: [eq], mix: [aurora, waves, flies, notes] };
+    for (const fn of layers[style] || layers.aurora) fn();
   }
 
   label(m) { return this.opts.labels === 'solfege' ? SOLFEGE[m % 12] : NAMES[m % 12]; }
-  color(hand) { return hand === 'L' ? this.opts.colorL : this.opts.colorR; }
+  /** Hand color; black keys get their own per-hand color so left/right are distinguishable on sharps/flats. */
+  color(hand, m) { const black = m != null && isBlack(m); return hand === 'L' ? (black ? this.opts.colorLB : this.opts.colorL) : (black ? this.opts.colorRB : this.opts.colorR); }
 
   down(m) { this.held.set(m, (this.held.get(m) || 0) + 1); this.onPress(m); }
   up(m) { const n = (this.held.get(m) || 1) - 1; if (n <= 0) { this.held.delete(m); this.onRelease(m); } else this.held.set(m, n); }
@@ -106,7 +163,7 @@ export class Stage {
   press(midi, hand) { this.pressed.set(midi, { until: performance.now() + 260, hand }); }
 
   burst(midi, color) {
-    this.hitPulse = 1;
+    this.hitPulse = 1; if (this.x.has(midi)) this.lastHitX = this.x.get(midi) + this.w.get(midi) / 2;
     if (!this.opts.vfx || !this.x.has(midi)) return;
     const cx = this.x.get(midi) + this.w.get(midi) / 2;
     for (let i = 0; i < 18; i++) {
@@ -137,7 +194,7 @@ export class Stage {
       if (top > this.hitY || bottom < -10) continue;
       if (e.state === 'hit' || e.state === 'auto') { if (bottom < this.hitY + 4 && p.pos > e.t + e.d) continue; }
       const w = this.w.get(e.midi) * (isBlack(e.midi) ? 1 : 0.9); const x = this.x.get(e.midi) + (this.w.get(e.midi) - w) / 2;
-      const col = this.color(e.hand); const b = Math.min(bottom, this.hitY); const h = b - top;
+      const col = this.color(e.hand, e.midi); const b = Math.min(bottom, this.hitY); const h = b - top;
       g.globalAlpha = e.state === 'missed' ? 0.25 : e.req ? 1 : 0.45;
       g.fillStyle = col; g.shadowColor = col; g.shadowBlur = e.req ? 12 : 0;
       g.beginPath(); g.roundRect(x, top, w, Math.max(h, 4), 6); g.fill(); g.shadowBlur = 0;
@@ -157,7 +214,8 @@ export class Stage {
       const x = this.x.get(m), w = this.w.get(m), h = black ? this.kh * 0.62 : this.kh;
       const pr = this.pressed.get(m); const down = this.held.has(m) || (pr && pr.until > now);
       const want = p.waiting && p.events.some((e) => e.req && e.state === 'pending' && e.midi === m && Math.abs(e.t - p.pos) < 0.02);
-      g.fillStyle = down ? this.color(pr?.hand || 'R') : want ? 'rgba(250,204,21,.85)' : black ? '#111827' : '#f1f5f9';
+      const wantEv = want ? p.events.find((e) => e.req && e.state === 'pending' && e.midi === m && Math.abs(e.t - p.pos) < 0.02) : null;
+      g.fillStyle = down ? this.color(pr?.hand || 'R', m) : want ? this.color(wantEv?.hand || 'R', m) : black ? '#111827' : '#f1f5f9';
       g.fillRect(x, this.hitY, w, h);
       g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(x, this.hitY, w, h);
       if (this.opts.labels !== 'off' && (!black) && w > 16) {

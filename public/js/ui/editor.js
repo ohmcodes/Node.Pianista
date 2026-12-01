@@ -36,7 +36,7 @@ export async function renderEditor(view, id) {
     </div>
     <div class="row">
       <button id="play" class="primary">▶ Play</button><button id="save">Save</button><button id="practice">Practice ▸</button>
-      <button id="print">Print / PDF</button><button id="export">Export JSON</button><button id="import">Import JSON</button><button id="publish">Share to community</button>
+      <button id="print">Print / PDF</button><button id="export">Export JSON</button><button id="import">Import JSON</button><a class="chip" href="#/import" style="align-self:center">More imports (MIDI, MusicXML, audio)</a><button id="publish">Share to community</button>
     </div>
   </div>
   <div class="ed-tools row">

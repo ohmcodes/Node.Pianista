@@ -7,7 +7,7 @@ export function blankLesson() {
   return {
     id: '', title: 'Untitled', composer: '', genre: 'other', level: 'beginner', bpm: 100, key: 'C', timeSig: [4, 4],
     hands: ['R', 'L'], tracks: [{ hand: 'R', role: 'melody', notes: [] }, { hand: 'L', role: 'chords', notes: [] }],
-    license: 'CC0', source: 'Created in Node.Pianista', creator: '',
+    license: 'CC0', source: 'Created in Pianista', creator: '',
   };
 }
 

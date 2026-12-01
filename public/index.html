@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Node.Pianista — Learn piano with falling notes</title>
+  <title>Pianista — Learn piano with falling notes</title>
   <meta name="description" content="Interactive piano lessons: falling notes, microphone note checking, free sheets and community sharing.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
   <header>
-    <a class="logo" href="#/">Node<b>.Pianista</b></a>
-    <nav id="nav"><a href="#/" data-r="">Library</a><a href="#/edit" data-r="edit">Create</a><a href="#/game" data-r="game">Game</a><a href="#/compose" data-r="compose">Compose</a><a href="#/help" data-r="help">Help</a></nav>
+    <a class="logo" href="#/"><b>Pianista</b></a>
+    <nav id="nav"><a href="#/" data-r="">Library</a><a href="#/edit" data-r="edit">Create</a><a href="#/game" data-r="game">Game</a><a href="#/compose" data-r="compose">Compose</a><a href="#/import" data-r="import">Import</a><a href="#/help" data-r="help">Help</a></nav>
     <button id="acct">Sign in</button>
-    <select id="mode" title="Theme"><option value="dark">Dark</option><option value="light">Light</option></select>
-    <div id="accent" class="swatches" role="radiogroup" aria-label="Accent color"></div>
+    <button id="mode" class="icon-btn" title="Switch light / dark" aria-label="Switch light or dark theme"></button>
+    <div class="dd" id="accent"><button id="accentBtn" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" title="Accent color"><i class="dot"></i><span class="caret">▾</span></button><ul id="accentMenu" class="dd-menu" role="listbox" hidden></ul></div>
   </header>
   <main id="view"></main>
   <footer id="footer"></footer>

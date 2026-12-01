@@ -1,7 +1,7 @@
 // Generated per target by scripts/build-all (web: same-origin; itch/electron/android: absolute URL).
 export const API_BASE = '';
 export const SITE = {
-  name: 'Node.Pianista',
+  name: 'Pianista',
   github: 'https://github.com/ohmcodes/Node.Pianista',
   donate: {
     'Buy Me a Coffee': 'https://www.buymeacoffee.com/ohmcodes',

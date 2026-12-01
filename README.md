@@ -1,4 +1,4 @@
-# Node.Pianista
+# Pianista
 
 Learn piano with falling notes. The app listens through your tablet/PC/USB-C microphone, waits for the right notes (or plays along and grades your timing), and keeps your progress.
 

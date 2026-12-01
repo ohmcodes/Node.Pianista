@@ -23,6 +23,9 @@
 - Listen button: the whole sheet plays itself without stopping (both hands) as a demo
 - "Mute my key sounds": hear only your own piano (auto-enabled with the mic)
 - Accent color picker as colored circles
+- Import (#/import): MIDI, MusicXML, Pianista JSON, audio/video (beta offline transcriber, optional vocal reduction, tempo guess) and record-yourself-to-lesson
+- 9 animated stage backgrounds (aurora, warp, synthwave, waves, fireflies, floating notes, equalizer, mix) that react to tempo and hits
+- Volume slider; separate left/right colors for black keys; icon theme toggle; colored accent dropdown
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 

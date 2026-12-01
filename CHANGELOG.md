@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.0 — Import
+- MIDI/MusicXML/audio/video import, record-to-lesson, offline transcriber, 9 background effects, volume, black-key hand colors, icon theme toggle + colored accent dropdown, Pianista branding, favicon.
+
 ## 0.6.0 — Game
 - Challenge mode + daily challenge + leaderboards (scores API with plausibility caps), Listen (full demo playback), mute-my-key-sounds, colored accent circles, readable dropdowns.
 

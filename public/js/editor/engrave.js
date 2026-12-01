@@ -89,5 +89,5 @@ export function printHtml(sheet, opts = {}) {
   const sys = engrave(sheet, opts).map((s) => `<div class="sys">${s}</div>`).join('');
   return `<div class="print-sheet"><h1>${esc(sheet.title)}</h1>
     <p class="by">${esc(sheet.composer || '')}${sheet.creator ? ` · arr. ${esc(sheet.creator)}` : ''} &nbsp; ♩ = ${sheet.bpm} &nbsp; ${esc(sheet.level)}</p>${sys}
-    <p class="lic">License: ${esc(sheet.license || '')}${sheet.source ? ` · ${esc(sheet.source)}` : ''} · Made with Node.Pianista</p></div>`;
+    <p class="lic">License: ${esc(sheet.license || '')}${sheet.source ? ` · ${esc(sheet.source)}` : ''} · Made with Pianista</p></div>`;
 }

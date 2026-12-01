@@ -21,7 +21,7 @@ body { margin: 0; background: radial-gradient(1200px 600px at 80% -10%, color-mi
 a { color: var(--accent); text-decoration: none; }
 header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 80%, transparent); }
 .logo { font-weight: 800; letter-spacing: .5px; font-size: 18px; color: var(--text); }
-.logo b { color: var(--accent); }
+.logo b { color: var(--accent); letter-spacing: .5px; }
 nav { display: flex; gap: 14px; flex: 1; } nav a { color: var(--muted); font-size: 14px; } nav a.on, nav a:hover { color: var(--text); }
 select, input, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
 button { cursor: pointer; } button:hover { border-color: var(--accent); }
@@ -95,10 +95,13 @@ select { background-color: color-mix(in srgb, var(--bg) 70%, var(--text) 6%); }
 option:checked, option:hover { background-color: var(--accent); color: var(--accent-ink); }
 dialog::backdrop { background: rgba(0, 0, 0, .55); }
 
-/* accent picker: colored circles */
-.swatches { display: flex; gap: 8px; align-items: center; }
-.sw { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--c); cursor: pointer; transition: transform .12s; }
-.sw:hover { transform: scale(1.15); border-color: var(--c); }
-.sw.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--c); }
-
-@media (max-width: 700px) { header { flex-wrap: wrap; gap: 8px; padding: 8px 12px; } nav { order: 3; flex-basis: 100%; overflow-x: auto; } }
+/* icon button + colored-circle dropdown */
+.icon-btn { width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; border-radius: 10px; }
+.dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--c, var(--accent)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--accent)) 35%, transparent); }
+.dd { position: relative; } .dd-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px; }
+.caret { font-size: 10px; color: var(--muted); }
+.dd-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; margin: 0; padding: 6px; list-style: none; min-width: 150px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.4); }
+.dd-menu[hidden] { display: none; }
+.dd-menu li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.dd-menu li:hover, .dd-menu li:focus { background: color-mix(in srgb, var(--text) 10%, transparent); outline: none; }
+.dd-menu li[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); }

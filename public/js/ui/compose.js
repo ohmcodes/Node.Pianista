@@ -128,7 +128,7 @@ export async function renderCompose(view, id) {
   $('mid').onclick = () => { if (!total()) return msg('Nothing to export yet'); download(encodeMidi(p), `${(p.title || 'composition').replace(/[^\w-]+/g, '_')}.mid`); };
 
   $('lesson').onclick = () => {
-    const l = blankLesson(); l.title = p.title; l.bpm = p.bpm; l.timeSig = p.timeSig; l.creator = 'Me'; l.source = 'Composed in Node.Pianista';
+    const l = blankLesson(); l.title = p.title; l.bpm = p.bpm; l.timeSig = p.timeSig; l.creator = 'Me'; l.source = 'Composed in Pianista';
     for (const tr of l.tracks) {
       const seen = new Set();
       tr.notes = p.tracks.filter((t) => t.hand === tr.hand).flatMap((t) => t.notes).filter((n) => { const k = `${n.t}|${n.midi}`; if (seen.has(k)) return false; seen.add(k); return true; }).map((n) => ({ ...n }));
