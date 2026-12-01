@@ -64,7 +64,7 @@ Docker: `docker compose up --build` (web on 3019 + daily sheet harvester).
 <!-- features:end -->
 
 ## Status
-See [FEATURES.md](FEATURES.md) for what exists and what is planned, [CHANGELOG.md](CHANGELOG.md) for history, [docs/GUIDELINES.md](docs/GUIDELINES.md) for design decisions.
+**Continuing the project? Start with [docs/HANDOFF.md](docs/HANDOFF.md)** (architecture, current state, gotchas, backlog). See [FEATURES.md](FEATURES.md) for what exists and what is planned, [CHANGELOG.md](CHANGELOG.md) for history, [docs/GUIDELINES.md](docs/GUIDELINES.md) for design decisions.
 
 ## Support
 [Buy Me a Coffee](https://www.buymeacoffee.com/ohmcodes) · [PayPal](https://www.paypal.com/donate/?business=8389QZ23QRDPE&no_recurring=0&item_name=Game+Server%2FTools+Community+Donations&currency_code=CAD) · [Patreon](https://www.patreon.com/cw/ohmcodes)

@@ -1,5 +1,7 @@
 # Node.Pianista — project instructions
 
+> **New session? Read [docs/HANDOFF.md](docs/HANDOFF.md) first** (architecture, status, gotchas, backlog, how to resume). Update it whenever you finish work.
+
 Interactive piano learning app (falling notes, mic-checked wait/follow modes, community sheets, composer, mini-game).
 Web (https://pianista.ohmcodes.com, port **3019**), itch.io HTML5, Electron (Windows) and Capacitor (Android) share one `/public` frontend; thin clients call the API at pianista.ohmcodes.com.
 
@@ -19,6 +21,8 @@ Web (https://pianista.ohmcodes.com, port **3019**), itch.io HTML5, Electron (Win
 - Opus 5.5: **not** run on every feature. Only for architecture review, stubborn bugs, or when the user asks.
 
 ## Project rules
+- Run all remaining work phase by phase without asking what is next; commit + push after each phase; run `npm test` before every commit (it parses every JS file).
+- UI brand is **Pianista**; footer copyright is **ohmcodes.com**; Docker is lean (steps in deploy/runtime-steps.txt).
 - Sheets: only public-domain / CC0 / CC-BY content; every sheet needs `license` + `source`. Never add unlicensed MIDI.
 - Harvester (`scripts/harvest/`) runs separately (daily, incremental) and must never block app work.
 - Donation links + GitHub URL come from `functions/config.js` (see memory `donation-links`).

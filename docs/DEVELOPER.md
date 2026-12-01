@@ -1,5 +1,7 @@
 # Developer guide
 
+See also [HANDOFF.md](HANDOFF.md) for the project overview, status and backlog.
+
 ## Run
 ```powershell
 npm install
