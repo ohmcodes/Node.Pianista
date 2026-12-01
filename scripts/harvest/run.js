@@ -9,7 +9,10 @@ import { rebuildIndex } from '../../functions/notation.js';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dataDir = path.join(root, 'data');
 const sheetsDir = path.join(root, 'public', 'sheets');
-const outDir = path.join(sheetsDir, 'harvested');
+const committedDir = path.join(sheetsDir, 'harvested'); // shipped in the image / git
+// New sheets go to HARVEST_OUT (in Docker: a persistent volume such as /app/public/sheets/live); the index scans every folder.
+const outDir = process.env.HARVEST_OUT ? path.resolve(process.env.HARVEST_OUT) : committedDir;
+const have = (name) => fs.existsSync(path.join(outDir, name)) || fs.existsSync(path.join(committedDir, name));
 const adaptersDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'adapters');
 
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
@@ -31,7 +34,8 @@ export async function runHarvest() {
     try {
       for (const item of await adapter.list(state)) {
         const key = `${adapter.id}:${item.sourceId}`;
-        if (state.seen[key]) { s.skipped++; log.skipped++; continue; }
+        // dedupe by file existence, not only by state: a persistent state/volume from an older deploy cannot cause a re-download
+        if (state.seen[key] || have(`${adapter.id}-${item.sourceId}.json`)) { s.skipped++; log.skipped++; continue; }
         if (s.added >= maxPerRun) break;
         try {
           const lesson = await adapter.fetch(item);

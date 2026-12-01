@@ -11,6 +11,7 @@
     "harvest:daemon": "node scripts/harvest/worker.js",
     "harvest:reclassify": "node scripts/harvest/reclassify.js",
     "soundfonts": "node scripts/fetch-soundfonts.js",
+    "check:assets": "node scripts/check-assets.js",
     "icons": "node scripts/make-icons.js",
     "media": "node scripts/media/run.js",
     "harvest:check": "node scripts/harvest/check.js",

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.2 — Persistent volumes
+- Compose volumes (data/community/live/soundfonts), `HARVEST_OUT`, existence-based harvest dedupe, live `/sheets/index.json`, SoundFont checksums + `check-assets.js` (detects LFS pointer stubs), documented LFS removal.
+
 ## 0.13.1 — Committed assets
 - Harvested sheets, SoundFonts (Git LFS) and harvest state are tracked in git; runtime steps reduced to `npm ci`; build-all rebuilds the index itself.
 

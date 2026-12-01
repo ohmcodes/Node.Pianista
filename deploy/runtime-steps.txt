@@ -5,6 +5,8 @@
 # --- required ---
 # 0) the checkout must contain the LFS files:   git lfs pull        (SoundFonts are tracked with Git LFS; without them the sound picker lists nothing)
 npm ci --omit=dev
+# confirm the SoundFonts are real files, not Git LFS stubs (warns only):
+node scripts/check-assets.js
 # (the sheet index is rebuilt automatically when the server starts)
 #
 # --- start (one container each, or both in your supervisor) ---

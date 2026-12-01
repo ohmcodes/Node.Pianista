@@ -38,6 +38,15 @@ All client targets use `scripts/build-all.js`, which copies `/public` to `dist/a
 ## Committed assets (no fresh harvest needed)
 Harvested sheets, SoundFonts (Git LFS) and `data/harvest-state.json` are in the repo. After `npm run harvest` or `npm run soundfonts` **commit the results** (`public/sheets/harvested`, `data/harvest-state.json`, `public/soundfonts`). Fresh clones need `git lfs install && git lfs pull`.
 
+## Persistent containers (named volumes)
+`docker-compose.yaml` mounts four persistent volumes: `data` (sqlite db + harvester state), `community` (user-published sheets), `live` (sheets the harvester adds after deploy, via `HARVEST_OUT`) and `soundfonts`. A named volume is **seeded from the image only the first time it is created**; later image updates do not overwrite it. So: committed sheets stay in the image (updates reach you), anything added at runtime lives in `live`, and the harvester skips files that already exist in the image or the volume (it never re-downloads what you have). The web container serves `/sheets/index.json` live (it notices sheets another container wrote).
+
+### After the first deploy: dropping Git LFS
+Once the `soundfonts` volume holds the real banks you no longer need LFS in git:
+1. Verify on the server: `docker compose exec web node scripts/check-assets.js` — every bank must say `ok` (a **POINTER** line means the volume was seeded with LFS stubs because the image was built without `git lfs pull`; fix with `docker compose exec web node scripts/fetch-soundfonts.js` after deleting the stubs).
+2. In the repo: `git rm --cached public/soundfonts/*.sf2`, `git lfs untrack "public/soundfonts/*.sf2"`, add `public/soundfonts/*.sf2` to `.gitignore` (keep `manifest.json` tracked), commit and push.
+3. A brand-new server then runs `node scripts/fetch-soundfonts.js` once (checksummed) instead of pulling LFS. Old commits still reference the LFS objects on GitHub; that is harmless.
+
 ## Docker: nothing is baked in
 The image (`Dockerfile`) only holds Node + the source. Run the steps in `deploy/runtime-steps.txt` from your own startup script when the container starts: only `npm ci --omit=dev` is required (plus `git lfs pull` on the checkout), then `node server.js`; the optional harvester service runs `node scripts/harvest/worker.js`. Sheets, SoundFonts and harvest state ship in the source, so nothing is fetched at deploy time. `deploy/run-steps.sh` is a reference runner. Runtime needs only `dependencies` (adm-zip is one: the Open Hymnal adapter reads its zip).
 

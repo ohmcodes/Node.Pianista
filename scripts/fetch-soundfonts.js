@@ -45,6 +45,7 @@ for (const b of cfg.banks) {
       if (x.status !== 0) throw new Error(`extract failed: ${x.stderr || x.error}`);
       const sf = findSf2(tmp)[0]; if (!sf) throw new Error('no .sf2 inside archive'); fs.renameSync(sf, target);
     } else await download(b.url, target);
+    if (b.sha256) { const sum = (await import('node:crypto')).createHash('sha256').update(fs.readFileSync(target)).digest('hex'); console.log(sum === b.sha256 ? '  checksum matches the recorded one (identical file)' : '  WARNING: checksum differs from the recorded one - upstream changed the file (kept anyway; update scripts/soundfonts.config.json if intended)'); }
     manifest.banks = manifest.banks.filter((m) => m.id !== b.id);
     manifest.banks.push({ id: b.id, name: b.name, kind: b.kind, program: b.program, file: `${b.id}.sf2`, size: fs.statSync(target).size, license: b.license, attribution: b.attribution, source: b.source });
     fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 1));

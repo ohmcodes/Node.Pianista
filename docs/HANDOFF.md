@@ -77,9 +77,16 @@ Verified in a browser/automation: the player flow, wait/follow judging, hands sw
 - Electron needs `signAndEditExecutable:false` (no cert / symlink privileges); the exe is unsigned and has no embedded icon.
 - Android: the `sdkmanager` wrapper now launches an "Android CLI" with a terms prompt — don't use it; Gradle auto-downloads the needed SDK platform.
 - **Committed on purpose** (no fresh harvest/download needed to deploy): `public/sheets/harvested/` (~750 files, 44 MB), `public/soundfonts/*.sf2` (**Git LFS**, ~208 MB; run `git lfs install` + `git lfs pull` on fresh clones/servers) + `soundfonts/manifest.json`, `data/harvest-state.json`. Still gitignored: `public/sheets/index.json` (rebuilt at server start / by `build-all`), `public/sheets/community/` (user content), `data/*` (db, certs, logs, caches), `dist/`, `android/`, `build/`, `media-out/`.
+- **Container data is persistent (owner):** see DEVELOPER.md "Persistent containers" for the volume model (`data`, `community`, `live`, `soundfonts`) and the procedure to drop Git LFS after the first deploy.
 - **LFS bandwidth:** GitHub free LFS is 1 GB storage + 1 GB/month bandwidth; every clone/deploy that pulls LFS downloads ~208 MB. If that becomes a problem, convert the SF2s to compressed SF3, or host them on a CDN/bucket and point `API_BASE`/manifest at it.
 - Cloudflare-protected sites (CPDL) cannot/should not be crawled; only adapters whose robots.txt/licence were verified are enabled (Mutopia, Open Hymnal).
 - VST plugins cannot run in a browser → SoundFonts are the supported way to change the sound.
+
+## 6b. Is re-running the scripts the same as the committed data?
+- **SoundFonts:** yes — fixed download URLs; `soundfonts.config.json` records each bank's SHA-256 and `fetch-soundfonts.js` / `check-assets.js` report "identical" or "upstream changed". (GeneralUser GS is fetched from the author's `main` branch, so it could change upstream; the two FreePats archives are version-dated and stable.)
+- **Hymns (Open Hymnal):** deterministic for the pinned 2026.11 edition files (cached); if the site retires those file names the adapter fails until the names in `openhymnal.js` are updated.
+- **Mutopia:** NOT identical over time — the catalogue grows, the first run is capped at 400 new pieces per adapter, and files carry an `addedAt` timestamp. The committed snapshot is the reference. Running `npm run harvest` on the committed tree is idempotent (existing files are skipped) and only adds new pieces.
+- Difficulty labels come from heuristics in code; re-running `harvest:reclassify` with changed thresholds relabels everything.
 
 ## 7. Backlog / ideas (not done)
 - **Verify on real devices:** tablet/phone mic (tune `Mic.sens`, `detect.js` thresholds `minDb`/`prominence`), APK on a phone/emulator, itch embed mic, Docker run, MIDI keyboard.

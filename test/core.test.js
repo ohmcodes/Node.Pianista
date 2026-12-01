@@ -59,3 +59,20 @@ test('engraver produces svg systems with notes and escapes text', () => {
   assert.ok(sys[0].startsWith('<svg') && (sys[0].match(/<ellipse/g) || []).length === 11);
   const html = printHtml(l); assert.ok(!html.includes('<b>') && html.includes('&lt;b&gt;') && html.includes('a&lt;'));
 });
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { liveIndex } from '../functions/notation.js';
+
+test('liveIndex notices sheets another container adds to a shared volume', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pianista-idx-'));
+  const sheet = (id) => JSON.stringify({ id, title: id, license: 'CC0', hands: ['R'], tracks: [{ hand: 'R', notes: [] }] });
+  fs.mkdirSync(path.join(dir, 'starter')); fs.writeFileSync(path.join(dir, 'starter', 'a.json'), sheet('a'));
+  assert.equal(JSON.parse(liveIndex(dir)).count, 1);
+  fs.mkdirSync(path.join(dir, 'live')); fs.writeFileSync(path.join(dir, 'live', 'b.json'), sheet('b'));   // appears like a harvester-written file
+  assert.equal(JSON.parse(liveIndex(dir)).count, 2);
+  fs.writeFileSync(path.join(dir, 'live', 'c.json'), sheet('c'));
+  assert.equal(JSON.parse(liveIndex(dir)).count, 3);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

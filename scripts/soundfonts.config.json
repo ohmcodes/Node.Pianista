@@ -2,27 +2,53 @@
   "_note": "Only freely redistributable banks. Each is downloaded locally by scripts/fetch-soundfonts.js (never hot-linked from the app). big=true entries need --all.",
   "banks": [
     {
-      "id": "ydp-grand", "name": "Yamaha Disklavier Pro grand piano", "kind": "piano", "program": 0,
-      "url": "https://freepats.zenvoid.org/Piano/YDP-GrandPiano/YDP-GrandPiano-SF2-20160804.tar.bz2", "archive": "tar",
-      "license": "CC-BY 3.0", "attribution": "Samples recorded by Zenph Studios / Dr. Mikhail Krishtal for OLPC; packaged by the FreePats project",
-      "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html"
+      "id": "ydp-grand",
+      "name": "Yamaha Disklavier Pro grand piano",
+      "kind": "piano",
+      "program": 0,
+      "url": "https://freepats.zenvoid.org/Piano/YDP-GrandPiano/YDP-GrandPiano-SF2-20160804.tar.bz2",
+      "archive": "tar",
+      "license": "CC-BY 3.0",
+      "attribution": "Samples recorded by Zenph Studios / Dr. Mikhail Krishtal for OLPC; packaged by the FreePats project",
+      "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html",
+      "sha256": "8757076aecf80abdad1e8f8f6168370399b06f94481796986e6e75ceca09ad21",
+      "bytes": 118398836
     },
     {
-      "id": "upright-kw", "name": "Kawai upright piano (KW)", "kind": "piano", "program": 0,
-      "url": "https://freepats.zenvoid.org/Piano/UprightPianoKW/UprightPianoKW-SF2-20220221.7z", "archive": "tar",
-      "license": "CC0 1.0", "attribution": "Recorded by Gonzalo and Roberto (FreePats project)",
-      "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html"
+      "id": "upright-kw",
+      "name": "Kawai upright piano (KW)",
+      "kind": "piano",
+      "program": 0,
+      "url": "https://freepats.zenvoid.org/Piano/UprightPianoKW/UprightPianoKW-SF2-20220221.7z",
+      "archive": "tar",
+      "license": "CC0 1.0",
+      "attribution": "Recorded by Gonzalo and Roberto (FreePats project)",
+      "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html",
+      "sha256": "d9f5157720963671906727ca2e12b3293fd822c831bb0de477dd1c5f3ad37108",
+      "bytes": 57377848
     },
     {
-      "id": "generaluser-gs", "name": "GeneralUser GS (128 General MIDI instruments)", "kind": "gm", "program": 0,
+      "id": "generaluser-gs",
+      "name": "GeneralUser GS (128 General MIDI instruments)",
+      "kind": "gm",
+      "program": 0,
       "url": "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/main/GeneralUser-GS.sf2",
-      "license": "GeneralUser GS License v2.0 (free use and redistribution)", "attribution": "S. Christian Collins",
-      "source": "https://schristiancollins.com/generaluser.php"
+      "license": "GeneralUser GS License v2.0 (free use and redistribution)",
+      "attribution": "S. Christian Collins",
+      "source": "https://schristiancollins.com/generaluser.php",
+      "sha256": "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe",
+      "bytes": 32319396
     },
     {
-      "id": "salamander-grand", "name": "Salamander Grand Piano (Yamaha C5, 16 velocity layers)", "kind": "piano", "program": 0, "big": true,
-      "url": "https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPiano-SF2-V3+20200602.tar.xz", "archive": "tar",
-      "license": "CC-BY 3.0", "attribution": "Alexander Holm (Salamander Grand Piano); packaged by the FreePats project",
+      "id": "salamander-grand",
+      "name": "Salamander Grand Piano (Yamaha C5, 16 velocity layers)",
+      "kind": "piano",
+      "program": 0,
+      "big": true,
+      "url": "https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPiano-SF2-V3+20200602.tar.xz",
+      "archive": "tar",
+      "license": "CC-BY 3.0",
+      "attribution": "Alexander Holm (Salamander Grand Piano); packaged by the FreePats project",
       "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html"
     }
   ]

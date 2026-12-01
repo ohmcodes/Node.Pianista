@@ -4,7 +4,7 @@ import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerRoutes } from '../routes/index.js';
-import { rebuildIndex } from '../functions/notation.js';
+import { rebuildIndex, liveIndex } from '../functions/notation.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -20,6 +20,8 @@ export function createApp() {
   app.use(express.json({ limit: '2mb' }));
   rebuildIndex(path.join(root, 'public', 'sheets'));
   registerRoutes(app);
+  const sheetsDir = path.join(root, 'public', 'sheets');
+  app.get('/sheets/index.json', (_req, res) => { res.set('Cache-Control', 'no-cache'); res.type('application/json').send(liveIndex(sheetsDir)); });
   app.use(express.static(path.join(root, 'public'), { extensions: ['html'] }));
   return app;
 }
