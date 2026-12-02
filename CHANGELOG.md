@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.16.0 — Sheet PDF / photo import (OMR)
+- Import accepts PDF, PNG, JPG, TIFF of a piano score. The server runs the optional Audiveris CLI (`AUDIVERIS_CMD`), returns MusicXML and the browser converts it like a normal MusicXML import. New `GET /api/omr/status`, `POST /api/omr` (raw bytes, magic-byte sniffing, 20 MB cap, one job at a time, 20/hour/IP). Without Audiveris the page explains and suggests MIDI/MusicXML.
+
 ## 0.13.3 — Entrypoint installs dependencies
 - Image ENTRYPOINT runs deploy/run-steps.sh (skips npm ci when node_modules is current) so every container, including the harvester, installs prod deps before starting; fixes "Cannot find package 'dotenv'" on deploy.
 

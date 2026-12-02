@@ -37,3 +37,23 @@ test('MusicXML import: pitches, chords, backup, staves, tempo', () => {
   const R = l.tracks[0].notes; assert.deepEqual(R.map((n) => [n.t, n.midi]), [[0, 72], [0, 77]]); assert.equal(R[0].lyric, 'la');
   assert.deepEqual(l.tracks[1].notes.map((n) => [n.t, n.midi, n.d > 1.9]), [[0, 48, true]]);
 });
+
+import { sniff, recognize, readMusicXml } from '../functions/omr.js';
+import { fileURLToPath } from 'node:url';
+const fake = fileURLToPath(new URL('./fixtures/fake-omr.mjs', import.meta.url));
+
+test('OMR: sniffs file types by magic bytes', () => {
+  assert.equal(sniff(Buffer.from('%PDF-1.7 xxxxxxxx')), 'pdf');
+  assert.equal(sniff(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0])), 'png');
+  assert.equal(sniff(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0])), 'jpg');
+  assert.equal(sniff(Buffer.from('MZ this is an exe......')), null);
+});
+
+test('OMR: runs the engine, unpacks .mxl to MusicXML, feeds the importer; rejects bad input', async () => {
+  const args = (i, o) => [fake, '-output', o, i];
+  const xml = await recognize(Buffer.from('%PDF-1.4 fake pdf bytes'), { cmd: process.execPath, args });
+  const l = musicXmlToLesson(xml); assert.equal(l.tracks[0].notes[0].midi, 60);
+  await assert.rejects(recognize(Buffer.from('not a sheet at all, sorry'), { cmd: process.execPath, args }), { status: 415 });
+  await assert.rejects(recognize(Buffer.from('%PDF-1.4 x x x x x'), { cmd: 'C:/definitely/missing' }), { status: 501 });
+  assert.equal(typeof readMusicXml, 'function');
+});

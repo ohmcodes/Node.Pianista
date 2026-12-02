@@ -4,6 +4,8 @@ import { transcribe, guessBpm, notesToLesson, toMono } from '../shared/transcrib
 import { validateLesson } from '../shared/lesson.js';
 import { store } from './store.js';
 import { esc } from './library.js';
+import { API_BASE } from '../config.js';
+import { auth } from '../api.js';
 
 const LICENSES = ['Personal use', 'Public Domain', 'CC0', 'CC-BY 4.0', 'CC-BY-SA 4.0'];
 
@@ -13,8 +15,8 @@ export async function renderImport(view) {
     <p class="muted">Turn a file or your own playing into a practice lesson. Everything runs on your device. Imported lessons open in the editor so you can clean them up, then practice or share.</p>
     <div class="panel">
       <b>1 · Sheet or song file</b>
-      <small class="muted">MIDI (.mid) · MusicXML (.musicxml / .xml) · Pianista JSON · audio (mp3, wav, m4a…) or video (mp4, webm — its audio track)</small>
-      <div class="row"><input id="file" type="file" accept=".mid,.midi,.musicxml,.xml,.json,audio/*,video/*"></div>
+      <small class="muted">MIDI (.mid) · MusicXML (.musicxml / .xml) · <b>sheet PDF or photo/scan (png, jpg)</b> · Pianista JSON · audio (mp3, wav, m4a…) or video (mp4, webm — its audio track)</small>
+      <div class="row"><input id="file" type="file" accept=".mid,.midi,.musicxml,.xml,.json,.pdf,image/png,image/jpeg,image/tiff,audio/*,video/*"></div>
       <div class="row"><label class="inl">Title <input id="title" placeholder="from file name"></label><label class="inl">Composer <input id="composer"></label>
         <label class="inl">License / source <select id="lic">${LICENSES.map((l) => `<option>${l}</option>`).join('')}</select></label></div>
       <small class="muted">Copyrighted songs: keep "Personal use" — the app will not let those be shared to the community.</small>
@@ -53,6 +55,19 @@ export async function renderImport(view) {
     finish(notesToLesson(notes, bpm, { title: name, source: 'Transcribed from audio (beta)' }), name);
   }
 
+  // Sheet PDF / image -> optical music recognition on the server (Audiveris) -> MusicXML -> lesson
+  async function sheetToLesson(f, base) {
+    if (f.size > 20 * 1024 * 1024) return status('That file is over 20 MB. Use a smaller scan (150-300 dpi is enough).');
+    status('Checking the recognition service…');
+    const st = await fetch(API_BASE + '/api/omr/status').then((r) => r.json()).catch(() => null);
+    if (!st?.available) return status('Sheet recognition is not available on this server yet. Export MIDI or MusicXML from your notation app, or ask the host to install Audiveris (see Help).');
+    status('Reading the sheet music… this can take a minute or two. Keep this page open.'); progress(0.3);
+    const r = await fetch(API_BASE + '/api/omr', { method: 'POST', headers: { 'content-type': 'application/octet-stream', ...(auth.token ? { authorization: `Bearer ${auth.token}` } : {}) }, body: f });
+    const j = await r.json().catch(() => ({})); if (!r.ok) return status(j.error || `Recognition failed (HTTP ${r.status})`);
+    const l = musicXmlToLesson(j.musicxml, { title: base, license: $('lic').value, source: `Read from sheet image "${f.name}" (OMR, check for mistakes)` });
+    progress(1); finish(l, base);
+  }
+
   $('file').onchange = async () => {
     const f = $('file').files[0]; if (!f) return; const base = f.name.replace(/\.[^.]+$/, ''); const ext = (f.name.split('.').pop() || '').toLowerCase();
     try {
@@ -63,7 +78,7 @@ export async function renderImport(view) {
         finish(musicXmlToLesson(await f.text(), { title: base, license: $('lic').value, source: `Imported MusicXML "${f.name}"` }), base);
       } else if (ext === 'mxl') status('Compressed .mxl is not supported yet — export "uncompressed MusicXML" (.musicxml) from your notation app.');
       else if (ext === 'json') { const j = JSON.parse(await f.text()); finish({ ...j, id: '' }, base); }
-      else if (ext === 'pdf' || /^image\//.test(f.type)) status('Sheet images/PDF need optical music recognition, which is not built in yet (planned as an optional server tool). Export MIDI or MusicXML from your notation app instead.');
+      else if (ext === 'pdf' || /^image\//.test(f.type)) await sheetToLesson(f, base);
       else await audioToLesson(await f.arrayBuffer(), base);
     } catch (e) { status('Import failed: ' + e.message); }
   };

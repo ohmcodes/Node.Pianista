@@ -17,3 +17,7 @@ node scripts/check-assets.js
 # node scripts/harvest/run.js          # import new free sheets now (then commit public/sheets/harvested + data/harvest-state.json)
 # node scripts/fetch-soundfonts.js     # re-download banks if the LFS copies are unavailable (add --all for the 310 MB Salamander grand)
 # node scripts/harvest/reclassify.js   # re-apply difficulty thresholds offline
+#
+# --- optional: read sheet PDFs / photos (OMR) ---
+# Install Audiveris (https://github.com/Audiveris/audiveris, AGPL, needs Java 17+) on the web container and set AUDIVERIS_CMD to its launcher.
+# Without it, /api/omr/status reports available:false and the Import page tells users to use MIDI/MusicXML.

@@ -97,7 +97,7 @@ Verified in a browser/automation: the player flow, wait/follow judging, hands sw
 - **Verify on real devices:** tablet/phone mic (tune `Mic.sens`, `detect.js` thresholds `minDb`/`prominence`), APK on a phone/emulator, itch embed mic, Docker run, MIDI keyboard.
 - Google/itch OAuth: needs `GOOGLE_CLIENT_ID` / `ITCH_CLIENT_ID` in `.env`; itch-in-iframe and Electron/Capacitor sign-in flows are not designed (redirect URI is origin-based).
 - More harvest sources (only after verifying robots + licence per source): OpenScore (CC0 MusicXML — needs MusicXML zip/`.mxl` reader), Wikimedia Commons PD scores, IMSLP PD works with machine-readable licence. Hymns: `Hymns for 'beginner'` currently all intermediate (4-part).
-- Sheet **image/PDF → lesson (OMR)** via an optional Audiveris container; **voice separation** (Demucs) for audio import; ML transcriber (Basic Pitch) behind `transcribe()`.
+- Sheet image/PDF → lesson is IMPLEMENTED (functions/omr.js, routes/omr.js) but needs Audiveris installed on the server (`AUDIVERIS_CMD`); NOT verified against a real Audiveris run (tests use a fake engine). Still open: **voice separation** (Demucs) for audio import; ML transcriber (Basic Pitch) behind `transcribe()`.
 - Compressed `.mxl` import; ties/rests/beams/key signatures in `engrave.js` (or adopt VexFlow).
 - Community: moderation/report buttons, delete-my-sheet UI (API exists), server-side score replay for anti-cheat, avatar/profile page.
 - Sign Windows exe; Play Store release (keystore + `gradlew bundleRelease`); iOS via PWA only today.
@@ -111,4 +111,5 @@ Verified in a browser/automation: the player flow, wait/follow judging, hands sw
 4. For UI verification use the in-app browser against http://localhost:3019 (hard-reload after edits).
 
 ## 9. Change log of this doc
+- 2026-12-01: sheet PDF/image import (OMR via optional Audiveris), CHANGELOG 0.16.0.
 - 2026-12-01: created after phases 0–9 + hymns/recording/Docker work (CHANGELOG 0.13.0).

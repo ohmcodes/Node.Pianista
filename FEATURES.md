@@ -23,7 +23,7 @@
 - Listen button: the whole sheet plays itself without stopping (both hands) as a demo
 - "Mute my key sounds": hear only your own piano (auto-enabled with the mic)
 - Accent color picker as colored circles
-- Import (#/import): MIDI, MusicXML, Pianista JSON, audio/video (beta offline transcriber, optional vocal reduction, tempo guess) and record-yourself-to-lesson
+- Import (#/import): MIDI, MusicXML, sheet PDF/photo (server OMR via optional Audiveris), Pianista JSON, audio/video (beta offline transcriber, optional vocal reduction, tempo guess) and record-yourself-to-lesson
 - 9 animated stage backgrounds (aurora, warp, synthwave, waves, fireflies, floating notes, equalizer, mix) that react to tempo and hits
 - Volume slider; separate left/right colors for black keys; icon theme toggle; colored accent dropdown
 - 8 hit-effect styles (sparks, ripples, fireworks, light beam, confetti, shockwave, stars, mix) scaled by Perfect/Good/Bad, red miss flash, combo milestone banner every 10

@@ -13,3 +13,6 @@ See the in-app **Help** page for the always-current version. Quick tour:
 
 ## Finger numbers
 In the player panel set **Fingers -> Show 1-5**. Each falling note and the key to press show 1 (thumb) to 5 (little finger). The numbers are suggestions computed by the app.
+
+## Import a sheet PDF or photo
+Import -> choose a PDF/PNG/JPG of a piano score. The server reads it into notes (takes 1-2 minutes). Check the result in the editor: recognition makes mistakes on blurry, skewed or handwritten scores. Needs the server to have sheet recognition installed.
