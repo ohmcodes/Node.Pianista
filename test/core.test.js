@@ -115,3 +115,11 @@ test('engrave: key signature, rests, beams, ties', () => {
   const flat = engrave({ ...sheet, tracks: [{ hand: 'R', notes: [R(0, 1, 70), R(1, 1, 65), R(2, 1, 69), R(3, 1, 72)] }] })[0]; assert.ok(flat.includes('♭'));
   assert.deepEqual(engrave({ ...sheet, tracks: [] }), []);
 });
+
+import { hymnLevel, levelOf } from '../public/js/shared/midi.js';
+test('hymn levels: sparse melody is beginner, dense 4-part is not', () => {
+  const mk = (id, perOnset, step) => { const notes = (m) => Array.from({ length: 16 }, (_, i) => Array.from({ length: perOnset }, (_, k) => ({ t: i * step, d: step, midi: m + k * 4 }))).flat(); return { id, bpm: 88, duration: 16 * step, minMidi: 48, maxMidi: 72, tracks: [{ hand: 'R', notes: notes(64) }, { hand: 'L', notes: notes(48) }] }; };
+  assert.equal(hymnLevel(mk('openhymnal-1', 1, 2)), 'beginner');
+  assert.notEqual(hymnLevel(mk('openhymnal-2', 2, 0.5)), 'beginner');
+  assert.equal(levelOf(mk('openhymnal-1', 1, 2)), 'beginner'); // levelOf routes hymns through hymnLevel
+});

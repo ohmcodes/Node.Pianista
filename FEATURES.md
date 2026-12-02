@@ -23,7 +23,7 @@
 - Listen button: the whole sheet plays itself without stopping (both hands) as a demo
 - "Mute my key sounds": hear only your own piano (auto-enabled with the mic)
 - Accent color picker as colored circles
-- Import (#/import): MIDI, MusicXML, sheet PDF/photo (server OMR via optional Audiveris), Pianista JSON, audio/video (beta offline transcriber, optional vocal reduction, tempo guess) and record-yourself-to-lesson
+- Import (#/import): MIDI, MusicXML (.musicxml/.xml/.mxl), sheet PDF/photo (server OMR via optional Audiveris), Pianista JSON, audio/video (beta offline transcriber, optional vocal reduction, tempo guess) and record-yourself-to-lesson
 - 9 animated stage backgrounds (aurora, warp, synthwave, waves, fireflies, floating notes, equalizer, mix) that react to tempo and hits
 - Volume slider; separate left/right colors for black keys; icon theme toggle; colored accent dropdown
 - 8 hit-effect styles (sparks, ripples, fireworks, light beam, confetti, shockwave, stars, mix) scaled by Perfect/Good/Bad, red miss flash, combo milestone banner every 10
@@ -46,3 +46,5 @@
 
 ## Planned (see plan)
 Harvester adapters (>=100 free sheets), accounts (Google/itch/guest) + community sharing/comments, sheet editor + print/PDF, multi-track composer with MP3 export, mini-game + leaderboard, MIDI/MusicXML/audio import, SoundFont library, Electron/APK/itch builds, media automation.
+
+- Profile page, report/delete community sheets, moderation queue, timed challenge scores, engraver with key signatures/rests/beams/ties, graded hymn difficulty, Play Store release build script

@@ -55,8 +55,19 @@ export function classifyLevel({ nps, range, polyphony }) {
   return 'pro';
 }
 
+/** Hymns are all 4-part, so the generic rule calls every one "intermediate". Grade them by rhythm density (onsets per beat), how many voices each hand plays, and range.
+ *  Thresholds are the 25th / 85th percentile of the Open Hymnal set (score 2.25 / 2.65). */
+export function hymnLevel(l) {
+  const dens = (t) => { const m = new Map(); for (const n of t.notes) m.set(n.t, (m.get(n.t) || 0) + 1); return t.notes.length / Math.max(1, m.size); };
+  const hand = (h) => { const t = l.tracks.find((x) => x.hand === h); return t ? dens(t) : 1; };
+  const onsets = new Set(l.tracks.flatMap((t) => t.notes.map((n) => n.t))).size;
+  const score = onsets / Math.max(1, l.duration) + (hand('R') + hand('L') - 2) * 0.8 + Math.max(0, l.maxMidi - l.minMidi - 28) * 0.05;
+  return score < 2.25 ? 'beginner' : score < 2.65 ? 'intermediate' : 'advanced';
+}
+
 /** Recompute level from a stored lesson (used by harvest:reclassify after tuning). */
 export function levelOf(l) {
+  if (String(l.id || '').startsWith('openhymnal-')) return hymnLevel(l);
   const all = l.tracks.flatMap((t) => t.notes);
   const onsets = new Set(all.map((n) => n.t)).size;
   return classifyLevel({ nps: (all.length / l.duration) * (l.bpm / 60), range: l.maxMidi - l.minMidi, polyphony: all.length / onsets });

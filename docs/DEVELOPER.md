@@ -56,3 +56,9 @@ See `.env.example`. Production: `NODE_ENV=production`, `HTTPS=0`, `TRUST_PROXY=1
 
 ## Delegation (see CLAUDE.md)
 Haiku: scans/docs/harvest batches. Sonnet: code + tests. Opus: only on request.
+
+## Play Store release (Android)
+1. `npm run keystore` once (creates secrets/pianista-release.jks, gitignored; back it up and keep the passwords, Play needs the same key forever).
+2. Set the printed ANDROID_KEYSTORE / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD env vars.
+3. Bump `version` in package.json (versionCode = major*10000 + minor*100 + patch), then `npm run build:apk -- --release` -> dist/android/pianista-release.aab (upload) and a signed .apk.
+Server env added: ADMIN_USER_IDS (comma list of user ids that see the moderation queue), REPORT_HIDE_AT (default 3), SCORE_SECRET (stable run-token key across restarts), SCORE_MIN_RATIO (default 0.6).

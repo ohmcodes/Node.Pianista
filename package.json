@@ -20,6 +20,7 @@
     "build:itch": "node scripts/build-all.js",
     "build:electron": "node scripts/build-all.js && electron-builder --win portable",
     "build:apk": "node scripts/build-apk.js",
+    "keystore": "node scripts/make-keystore.js",
     "electron": "node scripts/build-all.js && electron .",
     "build:all": "node scripts/build-all.js && electron-builder --win portable && node scripts/build-apk.js"
   },

@@ -98,9 +98,9 @@ Verified in a browser/automation: the player flow, wait/follow judging, hands sw
 - Google/itch OAuth: needs `GOOGLE_CLIENT_ID` / `ITCH_CLIENT_ID` in `.env`; itch-in-iframe and Electron/Capacitor sign-in flows are not designed (redirect URI is origin-based).
 - More harvest sources (only after verifying robots + licence per source): OpenScore (CC0 MusicXML — needs MusicXML zip/`.mxl` reader), Wikimedia Commons PD scores, IMSLP PD works with machine-readable licence. Hymns: `Hymns for 'beginner'` currently all intermediate (4-part).
 - Sheet image/PDF → lesson is IMPLEMENTED (functions/omr.js, routes/omr.js) but needs Audiveris installed on the server (`AUDIVERIS_CMD`); NOT verified against a real Audiveris run (tests use a fake engine). Still open: **voice separation** (Demucs) for audio import; ML transcriber (Basic Pitch) behind `transcribe()`.
-- Compressed `.mxl` import; ties/rests/beams/key signatures in `engrave.js` (or adopt VexFlow).
-- Community: moderation/report buttons, delete-my-sheet UI (API exists), server-side score replay for anti-cheat, avatar/profile page.
-- Sign Windows exe; Play Store release (keystore + `gradlew bundleRelease`); iOS via PWA only today.
+- DONE in 0.17.0: .mxl import, engraver key sig/rests/beams/ties (still no multi-voice per staff, tuplets, slurs, dynamics; or adopt VexFlow).
+- DONE in 0.17.0: report/delete/profile/admin queue and run-token timing. Still open: full input replay anti-cheat, avatars.
+- Sign Windows exe (needs a code-signing cert). Play: build script done (`npm run keystore`, `npm run build:apk -- --release`); you still need a Play Console account + the listing. iOS via PWA only.
 - Hand-authored starter sheets are simplified; real hymn tunes now come from Open Hymnal.
 - `harvest:check` expects ≥100 licensed sheets (currently satisfied).
 
@@ -111,5 +111,6 @@ Verified in a browser/automation: the player flow, wait/follow judging, hands sw
 4. For UI verification use the in-app browser against http://localhost:3019 (hard-reload after edits).
 
 ## 9. Change log of this doc
+- 2026-12-01: 0.17.0 backlog sweep (mxl, engraver, moderation/profile, anti-cheat timing, hymn levels, Play release build). NOT done: voice separation/ML transcriber (needs models), new harvest sources (licence checks), Windows code signing (cert), OAuth in embeds (design), real-device checks.
 - 2026-12-01: sheet PDF/image import (OMR via optional Audiveris), CHANGELOG 0.16.0.
 - 2026-12-01: created after phases 0–9 + hymns/recording/Docker work (CHANGELOG 0.13.0).

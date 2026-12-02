@@ -45,3 +45,15 @@
 
 ## OMR runs on the server through Audiveris, not in the browser
 Real optical music recognition is a large ML/vision problem; a hand-written JS version would give confidently wrong notes. We shell out to the Audiveris CLI (optional, AGPL, Java), keep it out of the Docker image, and reuse the MusicXML importer. The route sniffs magic bytes (never trusts filename/content-type), writes to a random temp dir, uses execFile with an argv array (no shell), has a timeout and runs one job at a time. Thin clients (itch/Electron/APK) work because the import page calls `API_BASE`.
+
+## Challenge scores: server timing token instead of input replay
+Scores come from a client-side game, so they can be forged. Full input replay is the real fix but large. Cheap middle step: the client asks POST /api/scores/start before a run; the server returns an HMAC token (user, sheet, start time). Submitting a score needs that token and the server rejects runs shorter than 0.6 x song length / speed. It stops "POST a perfect score instantly", not a determined cheater. Tests set SCORE_MIN_RATIO=0 because they cannot wait a whole song.
+
+## Moderation: hide by moving files, not a database flag
+Community sheets are plain JSON files that the index scans. Three distinct reporters move the file to public/sheets/_hidden (folders starting with "_" are skipped by rebuildIndex), so a hidden sheet disappears everywhere with no extra checks; admins (ADMIN_USER_IDS) can restore or delete.
+
+## Engraver quantizes to 16ths for display only
+The lesson keeps the exact times; engraving rounds to 0.25 beat so rests, beams and ties line up. Notes crossing a barline are split and tied. Beams group eighths and shorter within one beat. Not handled: several rhythmic voices on one staff, tuplets, slurs.
+
+## Hymn difficulty
+All Open Hymnal tunes are 4-part, so the generic classifier called them all intermediate. hymnLevel scores rhythm density + voices per hand + range; thresholds are the 25th/85th percentile of the set. Re-run `node scripts/harvest/reclassify.js --only hymns` after tuning (it keeps file formatting and only rewrites changed files).

@@ -170,3 +170,9 @@ dist/
 android/
 build/
 media-out/
+
+# release signing + moderated sheets
+secrets/
+*.jks
+*.keystore
+public/sheets/_hidden/

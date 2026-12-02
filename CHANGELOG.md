@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0 — Backlog sweep
+- Import: compressed MusicXML (.mxl) read in the browser (shared/zip.js, DecompressionStream, no library).
+- Engraver (print/PDF): key signatures (from sheet.key or estimated), time signature, rests, beams, ties across barlines, accidentals only when needed (naturals, per-bar reset).
+- Community: report button (3 distinct reporters auto-hide a sheet into public/sheets/_hidden), delete-my-sheet in the library, profile page (#/profile: stats, rename, my sheets, admin queue via ADMIN_USER_IDS).
+- Challenge anti-cheat: server-issued run token + minimum run time (0.6 x song length / speed); SCORE_SECRET / SCORE_MIN_RATIO env.
+- Hymns: difficulty now graded by rhythm density, voices per hand and range (67 beginner, 204 intermediate, 48 advanced) instead of all intermediate.
+- Android: `npm run keystore` and `npm run build:apk -- --release` produce a signed .aab for Play (verified with a throwaway key).
+
 ## 0.16.1 — Responsive layout + itch page theme assets
 - Phone/tablet CSS: header wraps with a scrollable nav row, grids use minmax(0,1fr), no horizontal overflow at 320-768 px (`node scripts/media/overflow-check.js`).
 - `npm run media` now makes itch theme images: horizontal banner 1920x480, background and embed background 1920x1080, animated cover GIF 630x500, screenshot GIF 640x360 (all under 3 MB) and a theme color table in itch/DESCRIPTION.md.

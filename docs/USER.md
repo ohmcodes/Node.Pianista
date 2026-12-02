@@ -16,3 +16,9 @@ In the player panel set **Fingers -> Show 1-5**. Each falling note and the key t
 
 ## Import a sheet PDF or photo
 Import -> choose a PDF/PNG/JPG of a piano score. The server reads it into notes (takes 1-2 minutes). Check the result in the editor: recognition makes mistakes on blurry, skewed or handwritten scores. Needs the server to have sheet recognition installed.
+
+## Profile, reporting and deleting sheets
+Open Profile from the account button: see your stats, change your display name and delete sheets you shared. On someone else's community sheet use Report; three reports hide it until an admin reviews it. Challenge scores only count when you play a whole run with a stable connection.
+
+## Compressed MusicXML
+Import also accepts .mxl files exported by MuseScore, Finale and Audiveris.

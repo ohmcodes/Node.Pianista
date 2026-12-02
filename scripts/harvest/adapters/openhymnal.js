@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { fileURLToPath } from 'node:url';
-import { parseMidi, midiToLesson, classifyLevel } from '../../../public/js/shared/midi.js';
+import { parseMidi, midiToLesson, hymnLevel } from '../../../public/js/shared/midi.js';
 
 const BASE = 'https://openhymnal.org';
 const UA = 'Pianista-harvester/0.1 (+https://github.com/ohmcodes/Node.Pianista)';
@@ -104,9 +104,7 @@ export default {
     if (stanzas === 1 && lesson.noteCount > 600 && cutAtVerseGap(lesson, h.verses)) stanzas = h.verses;
     lesson.key = ''; lesson.stanzasInSource = stanzas;
     lesson.bpm = 88; // hymn tempo (the MIDI carries no tempo)
-    const onsets = new Set(lesson.tracks.flatMap((tr) => tr.notes.map((x) => Math.round(x.t * 8)))).size;
-    // difficulty = chord changes per second (a hymn's four voices move together) and range, not the raw note count
-    lesson.level = classifyLevel({ nps: (onsets / lesson.duration) * (lesson.bpm / 60), range: lesson.maxMidi - lesson.minMidi, polyphony: 2.0 }); // two hands with 3-4 voices = intermediate at least (use "Right hand" to practise the melody)
+    lesson.level = hymnLevel(lesson); // see hymnLevel in shared/midi.js (use "Right hand" to practise the melody)
     return lesson.noteCount >= 8 && lesson.noteCount <= 1200 ? lesson : null; // skip very long processionals
   },
 };
