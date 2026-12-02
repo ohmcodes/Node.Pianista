@@ -1,6 +1,7 @@
 import { parseMidi, midiToLesson } from '../shared/midi.js';
 import { musicXmlToLesson } from '../shared/musicxml.js';
 import { transcribe, guessBpm, notesToLesson, toMono } from '../shared/transcribe.js';
+import { mxlToXml } from '../shared/zip.js';
 import { validateLesson } from '../shared/lesson.js';
 import { store } from './store.js';
 import { esc } from './library.js';
@@ -15,8 +16,8 @@ export async function renderImport(view) {
     <p class="muted">Turn a file or your own playing into a practice lesson. Everything runs on your device. Imported lessons open in the editor so you can clean them up, then practice or share.</p>
     <div class="panel">
       <b>1 · Sheet or song file</b>
-      <small class="muted">MIDI (.mid) · MusicXML (.musicxml / .xml) · <b>sheet PDF or photo/scan (png, jpg)</b> · Pianista JSON · audio (mp3, wav, m4a…) or video (mp4, webm — its audio track)</small>
-      <div class="row"><input id="file" type="file" accept=".mid,.midi,.musicxml,.xml,.json,.pdf,image/png,image/jpeg,image/tiff,audio/*,video/*"></div>
+      <small class="muted">MIDI (.mid) · MusicXML (.musicxml / .xml / .mxl) · <b>sheet PDF or photo/scan (png, jpg)</b> · Pianista JSON · audio (mp3, wav, m4a…) or video (mp4, webm — its audio track)</small>
+      <div class="row"><input id="file" type="file" accept=".mid,.midi,.musicxml,.xml,.mxl,.json,.pdf,image/png,image/jpeg,image/tiff,audio/*,video/*"></div>
       <div class="row"><label class="inl">Title <input id="title" placeholder="from file name"></label><label class="inl">Composer <input id="composer"></label>
         <label class="inl">License / source <select id="lic">${LICENSES.map((l) => `<option>${l}</option>`).join('')}</select></label></div>
       <small class="muted">Copyrighted songs: keep "Personal use" — the app will not let those be shared to the community.</small>
@@ -76,7 +77,9 @@ export async function renderImport(view) {
         if (!l) return status('That MIDI has too few or too many notes to use.'); finish({ ...l, timeSig: [4, 4] }, base);
       } else if (ext === 'musicxml' || ext === 'xml') {
         finish(musicXmlToLesson(await f.text(), { title: base, license: $('lic').value, source: `Imported MusicXML "${f.name}"` }), base);
-      } else if (ext === 'mxl') status('Compressed .mxl is not supported yet — export "uncompressed MusicXML" (.musicxml) from your notation app.');
+      } else if (ext === 'mxl') {
+        finish(musicXmlToLesson(await mxlToXml(await f.arrayBuffer()), { title: base, license: $('lic').value, source: `Imported MusicXML "${f.name}"` }), base);
+      }
       else if (ext === 'json') { const j = JSON.parse(await f.text()); finish({ ...j, id: '' }, base); }
       else if (ext === 'pdf' || /^image\//.test(f.type)) await sheetToLesson(f, base);
       else await audioToLesson(await f.arrayBuffer(), base);

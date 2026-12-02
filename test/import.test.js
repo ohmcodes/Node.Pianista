@@ -57,3 +57,13 @@ test('OMR: runs the engine, unpacks .mxl to MusicXML, feeds the importer; reject
   await assert.rejects(recognize(Buffer.from('%PDF-1.4 x x x x x'), { cmd: 'C:/definitely/missing' }), { status: 501 });
   assert.equal(typeof readMusicXml, 'function');
 });
+
+import { mxlToXml } from '../public/js/shared/zip.js';
+import AdmZip from 'adm-zip';
+test('.mxl: unzips container.xml root file (deflate) in the browser reader', async () => {
+  const xml = '<?xml version="1.0"?><score-partwise><part-list/><part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes><note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration></note></measure></part></score-partwise>';
+  const z = new AdmZip(); z.addFile('META-INF/container.xml', Buffer.from('<container><rootfiles><rootfile full-path="s/score.xml"/></rootfiles></container>')); z.addFile('s/score.xml', Buffer.from(xml)); z.addFile('other.xml', Buffer.from('<x/>'));
+  const b = z.toBuffer(); const out = await mxlToXml(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  assert.equal(musicXmlToLesson(out).tracks[0].notes[0].midi, 62);
+  await assert.rejects(mxlToXml(new TextEncoder().encode('not a zip at all, definitely not').buffer), /Not a zip/);
+});
