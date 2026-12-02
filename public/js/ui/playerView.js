@@ -15,6 +15,7 @@ export async function renderPlayer(view, id, opts = {}) {
   if (!meta) { view.innerHTML = '<p>Sheet not found. <a href="#/">Back to library</a></p>'; return null; }
   const sheet = await loadSheet(meta);
   const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', fingers: 'off', speed: 1, backing: true, muteKeys: false, vfx: true, hitFx: 'mix', backingMode: 'other', bgStyle: 'aurora', volume: 0.8, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', ...store.get().settings };
+  let runToken = null; const newRun = () => { runToken = null; if (opts.game && auth.user) api('/scores/start', { method: 'POST', body: { sheetId: sheet.id } }).then((r) => { runToken = r.token; }).catch(() => {}); }; // server timing proof for challenge scores
   let metronome = false; // set by apply()
   if (S.bg === false) S.bgStyle = 'off'; // migrate the old on/off checkbox
 
@@ -124,14 +125,14 @@ export async function renderPlayer(view, id, opts = {}) {
   };
   player.onKey = (m, src) => stage.press(m, src === 'auto' ? 'L' : 'R');
   player.onFinish = (p) => {
-    if (p.demo) { endDemo(); setGo('Start'); ov('<h2>That was the whole piece</h2><p class="muted">Now try it yourself.</p><button class="primary" id="again">Practice</button>'); $('again').onclick = () => { ov(''); player.restart(); setGo('Pause'); }; return; }
+    if (p.demo) { endDemo(); setGo('Start'); ov('<h2>That was the whole piece</h2><p class="muted">Now try it yourself.</p><button class="primary" id="again">Practice</button>'); $('again').onclick = () => { ov(''); newRun(); player.restart(); setGo('Pause'); }; return; }
     const r = { score: opts.game ? Math.round(p.stats.score * S.speed) : p.stats.score, stars: p.stars, acc: p.accuracy }; store.record(sheet.id, r);
     const s = p.stats;
     ov(`<h2>${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</h2><p>Score <b>${s.score}</b> · Accuracy ${(r.acc * 100) | 0}%</p>
       <p><span style="color:${GRADE_COLORS.perfect}">Perfect ${s.perfect}</span> · <span style="color:${GRADE_COLORS.good}">Good ${s.good}</span> · <span style="color:${GRADE_COLORS.bad}">Bad ${s.bad}</span> · <span style="color:${GRADE_COLORS.missed}">Missed ${s.missed}</span></p>
       <div id="lb" class="muted" style="margin:8px 0"></div><button class="primary" id="again">Play again</button>`);
-    if (opts.game) submitGame(sheet.id, p, r, S.speed, $('lb'));
-    $('again').onclick = () => { ov(''); player.restart(); setGo('Pause'); };
+    if (opts.game) { submitGame(sheet.id, p, r, S.speed, $('lb'), runToken); runToken = null; }
+    $('again').onclick = () => { ov(''); newRun(); player.restart(); setGo('Pause'); };
     setGo('Start');
   };
   // Touch / MIDI keyboard: multi-touch chords, notes sound while held (tablet-as-piano).
@@ -148,14 +149,14 @@ export async function renderPlayer(view, id, opts = {}) {
 
   $('go').onclick = () => {
     if (player.demo) endDemo();
-    if (player.running) { player.pause(); setGo('Resume'); } else { ov(''); player.start(); setGo('Pause'); }
+    if (player.running) { player.pause(); setGo('Resume'); } else { ov(''); if (!runToken) newRun(); player.start(); setGo('Pause'); }
   };
   const endDemo = () => { player.demo = false; apply(); $('listen').textContent = '▶ Listen'; };
   $('listen').onclick = () => {
     if (player.demo) { player.pause(); endDemo(); setGo('Start'); return; }
     ov(''); player.demo = true; apply(); player.restart(); $('listen').textContent = '■ Stop listening'; setGo('Pause');
   };
-  $('rs').onclick = () => { endDemo(); ov(''); player.restart(); setGo('Pause'); };
+  $('rs').onclick = () => { endDemo(); ov(''); newRun(); player.restart(); setGo('Pause'); };
 
   // microphone
   const refreshDevices = async () => {
@@ -204,11 +205,11 @@ export async function renderPlayer(view, id, opts = {}) {
 }
 
 /** Submit a challenge score (signed-in users) and show the sheet leaderboard under the result. */
-async function submitGame(sheetId, p, r, speed, el) {
+async function submitGame(sheetId, p, r, speed, el, runToken) {
   const s = p.stats; let line = '';
   if (auth.user) {
     try {
-      const res = await api('/scores', { method: 'POST', body: { sheetId, score: r.score, acc: r.acc, stars: r.stars, combo: s.maxCombo, speed, perfect: s.perfect, good: s.good, bad: s.bad, missed: s.missed } });
+      const res = await api('/scores', { method: 'POST', body: { sheetId, runToken, score: r.score, acc: r.acc, stars: r.stars, combo: s.maxCombo, speed, perfect: s.perfect, good: s.good, bad: s.bad, missed: s.missed } });
       line = `Your best is rank <b>#${res.rank}</b>. `;
     } catch (e) { line = esc(e.message) + '. '; }
   } else line = 'Sign in (top right) to put your score on the leaderboard. ';

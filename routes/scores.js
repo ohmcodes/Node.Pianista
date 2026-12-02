@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { getDb } from '../libs/db.js';
 import { requireUser } from '../functions/auth.js';
 import { rateLimit } from '../libs/rateLimit.js';
+import { checkRunToken } from './me.js';
 
 export const scoresRouter = Router();
 const idxFile = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'sheets', 'index.json');
@@ -19,6 +20,10 @@ scoresRouter.post('/scores', requireUser, rateLimit({ windowMs: 3600_000, max: 1
   const b = req.body || {}; const id = String(b.sheetId || '');
   const sheet = sheetInfo(id); if (!sheet) return res.status(400).json({ error: 'Unknown sheet' });
   const speed = Math.min(1.5, Math.max(0.4, Number(b.speed) || 1));
+  const elapsed = checkRunToken(b.runToken, req.user.id, id); // ms since the run started, measured by the server
+  if (elapsed === null) return res.status(400).json({ error: 'Run not verified. Reload the app and play again.' });
+  const minMs = ((sheet.duration || 0) * 60 / (sheet.bpm || 100) / speed) * 1000 * Number(process.env.SCORE_MIN_RATIO ?? 0.6);
+  if (elapsed < minMs) return res.status(400).json({ error: 'Score not plausible (finished too fast)' });
   const score = int(b.score, 0, 1e9);
   if (score > maxScore(sheet.noteCount)) return res.status(400).json({ error: 'Score not plausible' });
   const n = ['perfect', 'good', 'bad', 'missed'].map((k) => int(b[k], 0, 1e5));

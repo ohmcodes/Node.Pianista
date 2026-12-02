@@ -8,6 +8,7 @@ import { renderEditor } from './ui/editor.js';
 import { renderCompose } from './ui/compose.js';
 import { renderGame } from './ui/game.js';
 import { renderImport } from './ui/import.js';
+import { renderProfile } from './ui/profile.js';
 import { initWakeLock } from './ui/wake.js';
 initWakeLock();
 
@@ -63,6 +64,7 @@ async function route() {
   else if (r === 'game') cleanup = arg ? await renderPlayer(view, decodeURIComponent(arg), { game: true }) : await renderGame(view);
   else if (r === 'import') cleanup = await renderImport(view);
   else if (r === 'compose') cleanup = await renderCompose(view, decodeURIComponent(arg || ''));
+  else if (r === 'profile') cleanup = await renderProfile(view);
   else if (r === 'help') renderHelp(view);
   else await renderLibrary(view);
 }

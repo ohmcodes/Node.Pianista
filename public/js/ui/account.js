@@ -35,7 +35,8 @@ export function initAccount(btn) {
     cfg = await fetch(API_BASE + '/api/config').then((r) => r.json()).catch(() => ({}));
     if (auth.user) {
       dlg.innerHTML = `<h3>${esc(auth.user.name)}</h3><p class="muted">Signed in with ${esc(auth.user.provider)}. Progress syncs to your account.</p>
-        <div class="row"><button id="out">Sign out</button><button id="x">Close</button></div>`;
+        <div class="row"><button id="prof">Profile</button><button id="out">Sign out</button><button id="x">Close</button></div>`;
+      dlg.querySelector('#prof').onclick = () => { dlg.close(); location.hash = '#/profile'; };
       dlg.querySelector('#out').onclick = async () => { await api('/auth/logout', { method: 'POST' }).catch(() => {}); auth.set(null); dlg.close(); location.reload(); };
     } else {
       dlg.innerHTML = `<h3>Sign in</h3><p class="muted">Guest mode saves progress on this device only.</p>

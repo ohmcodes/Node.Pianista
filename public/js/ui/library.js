@@ -1,6 +1,7 @@
 import { store } from './store.js';
 import { api } from '../api.js';
 import { API_BASE } from '../config.js';
+import { auth } from '../api.js';
 
 let community = {};
 
@@ -60,6 +61,7 @@ export async function renderLibrary(view) {
         <h3>${esc(s.title)} ${fresh(s, 2) ? '<span class="chip lv">New</span>' : ''}</h3><small>${esc(s.composer)}${s.creator && !s.local && String(s.id).startsWith('c-') ? ' · by ' + esc(s.creator) : ''}</small>
         <div><span class="chip lv">${esc(s.level)}</span><span class="chip">${esc(s.genre)}</span><span class="chip">${s.hands.join('+')}</span>${s.local ? '<span class="chip lv">My sheet</span>' : ''}${String(s.id).startsWith('c-') ? '<span class="chip lv">Community</span>' : ''}</div>
         <div class="stars" data-id="${esc(s.id)}" title="Your rating">${starsHtml(my)} ${community[s.id] ? `<small class="muted">${community[s.id].avg} (${community[s.id].n})</small>` : ''}</div>
+        ${String(s.id).startsWith('c-') && auth.user ? (s.creatorId === auth.user.id ? `<small><a href="#" data-del="${esc(s.id)}">Delete my sheet</a></small>` : `<small><a href="#" data-rep="${esc(s.id)}">Report</a></small>`) : ''}
         <small>${p ? `Best ${p.best} · ${'★'.repeat(p.stars)} · ${p.plays}×` : 'Not played yet'} · ${esc(s.license)}</small></div>`;
     }).join('') || '<p class="muted">No sheets match.</p>';
     $('more').style.display = list.length > shown ? '' : 'none';
@@ -73,6 +75,13 @@ export async function renderLibrary(view) {
   ['q', 'g', 'l', 'h', 'n'].forEach((id) => { $(id).oninput = () => { shown = PAGE; draw(); }; });
   $('more').onclick = () => { shown += PAGE; draw(); };
   $('grid').onclick = (e) => {
+    const act = e.target.closest('[data-del],[data-rep]');
+    if (act) {
+      e.preventDefault(); e.stopPropagation();
+      if (act.dataset.del) { if (confirm('Delete this shared sheet for everyone? This cannot be undone.')) api(`/community/sheets/${encodeURIComponent(act.dataset.del)}`, { method: 'DELETE' }).then(() => { cache = null; renderLibrary(view); }).catch((er) => alert(er.message)); }
+      else { const reason = prompt('Why are you reporting this sheet? (spam, copyright, offensive…)'); if (reason !== null) api(`/community/sheets/${encodeURIComponent(act.dataset.rep)}/report`, { method: 'POST', body: { reason } }).then((r) => { alert(r.hidden ? 'Thanks, the sheet was hidden pending review.' : 'Thanks, your report was sent.'); if (r.hidden) { cache = null; renderLibrary(view); } }).catch((er) => alert(er.message)); }
+      return;
+    }
     const star = e.target.closest('.stars span');
     if (star) { store.rate(star.parentElement.dataset.id, +star.dataset.s); draw(); e.stopPropagation(); return; }
     const card = e.target.closest('.card'); if (card) location.hash = `#/play/${encodeURIComponent(card.dataset.id)}`;

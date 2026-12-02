@@ -57,14 +57,40 @@ test('scores + leaderboards', async () => {
   const { json: a } = await call('/api/auth/dev', 'POST', { name: 'eve' });
   const { json: b } = await call('/api/auth/dev', 'POST', { name: 'fay' });
   const ok = { sheetId: 'ode-to-joy', score: 1500, acc: 0.9, stars: 4, combo: 20, speed: 1, perfect: 20, good: 5, bad: 1, missed: 2 };
+  process.env.SCORE_MIN_RATIO = '0'; // tests cannot wait a whole song
+  const sc = async (body, tok, sheetId = body.sheetId) => { const t = tok ? (await call('/api/scores/start', 'POST', { sheetId }, tok)).json.token : undefined; return call('/api/scores', 'POST', { ...body, runToken: t }, tok); };
   assert.equal((await call('/api/scores', 'POST', ok)).status, 401);
-  assert.equal((await call('/api/scores', 'POST', { ...ok, sheetId: 'nope' }, a.token)).status, 400);
-  assert.equal((await call('/api/scores', 'POST', { ...ok, score: 9999999 }, a.token)).status, 400);
-  assert.equal((await call('/api/scores', 'POST', { ...ok, perfect: 9999 }, a.token)).status, 400);
-  assert.equal((await call('/api/scores', 'POST', ok, a.token)).json.rank, 1);
-  assert.equal((await call('/api/scores', 'POST', { ...ok, score: 2000 }, b.token)).json.rank, 1);
-  assert.equal((await call('/api/scores', 'POST', { ...ok, score: 800 }, a.token)).json.rank, 2); // your best (1500) is still rank 2
+  assert.equal((await sc({ ...ok, sheetId: 'nope' }, a.token)).status, 400);
+  assert.equal((await sc({ ...ok, score: 9999999 }, a.token)).status, 400);
+  assert.equal((await sc({ ...ok, perfect: 9999 }, a.token)).status, 400);
+  assert.equal((await call('/api/scores', 'POST', ok, a.token)).status, 400); // no run token
+  assert.equal((await call('/api/scores', 'POST', { ...ok, runToken: (await call('/api/scores/start', 'POST', { sheetId: 'ode-to-joy' }, b.token)).json.token }, a.token)).status, 400); // someone else's token
+  process.env.SCORE_MIN_RATIO = '0.6'; assert.equal((await sc(ok, a.token)).status, 400); process.env.SCORE_MIN_RATIO = '0'; // instant "finish" rejected
+  assert.equal((await sc(ok, a.token)).json.rank, 1);
+  assert.equal((await sc({ ...ok, score: 2000 }, b.token)).json.rank, 1);
+  assert.equal((await sc({ ...ok, score: 800 }, a.token)).json.rank, 2); // your best (1500) is still rank 2
   const lb = (await call('/api/leaderboard/sheet/ode-to-joy')).json.rows;
   assert.deepEqual(lb.map((r) => [r.name, r.score]), [['fay', 2000], ['eve', 1500]]);
   assert.equal((await call('/api/leaderboard/global')).json.rows[0].name, 'fay');
+});
+
+test('community: report auto-hides, owner deletes, profile, admin gate', async () => {
+  process.env.REPORT_HIDE_AT = '2';
+  const { json: owner } = await call('/api/auth/dev', 'POST', { name: 'olga' });
+  const lesson = { title: 'Report me', composer: 'x', level: 'beginner', bpm: 100, license: 'CC0', tracks: [{ hand: 'R', notes: [{ t: 0, d: 1, midi: 60 }, { t: 1, d: 1, midi: 62 }, { t: 2, d: 1, midi: 64 }] }] };
+  const { json: pub } = await call('/api/community/sheets', 'POST', { lesson }, owner.token); assert.ok(pub.id, JSON.stringify(pub));
+  const r1 = (await call('/api/auth/dev', 'POST', { name: 'r1' })).json, r2 = (await call('/api/auth/dev', 'POST', { name: 'r2' })).json;
+  assert.equal((await call(`/api/community/sheets/${pub.id}/report`, 'POST', { reason: 'spam' })).status, 401);
+  assert.equal((await call('/api/community/sheets/ode-to-joy/report', 'POST', {}, r1.token)).status, 400);
+  assert.equal((await call(`/api/community/sheets/${pub.id}/report`, 'POST', { reason: 'spam' }, r1.token)).json.hidden, false);
+  assert.equal((await call(`/api/community/sheets/${pub.id}/report`, 'POST', { reason: 'spam' }, r1.token)).json.hidden, false); // same user twice counts once
+  assert.equal((await call(`/api/community/sheets/${pub.id}/report`, 'POST', {}, r2.token)).json.hidden, true);
+  const idx = await (await fetch(base + '/sheets/index.json')).json(); assert.ok(!idx.items.some((i) => i.id === pub.id));
+  assert.equal((await call('/api/admin/reports', 'GET', null, r1.token)).status, 403);
+  assert.equal((await call('/api/me/profile', 'GET', null, owner.token)).json.user.name, 'olga');
+  assert.equal((await call('/api/me/name', 'PUT', { name: 'Olga P' }, owner.token)).json.name, 'Olga P');
+  const { json: pub2 } = await call('/api/community/sheets', 'POST', { lesson }, owner.token);
+  assert.equal((await call(`/api/community/sheets/${pub2.id}`, 'DELETE', null, r1.token)).status, 403);
+  assert.equal((await call(`/api/community/sheets/${pub2.id}`, 'DELETE', null, owner.token)).json.ok, true);
+  const { removeSheet } = await import('../functions/moderation.js'); removeSheet(pub.id); // tidy the hidden file
 });

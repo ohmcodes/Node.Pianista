@@ -62,7 +62,7 @@ export function liveIndex(sheetsDir) {
 export function rebuildIndex(sheetsDir) {
   const items = [];
   for (const sub of fs.existsSync(sheetsDir) ? fs.readdirSync(sheetsDir, { withFileTypes: true }) : []) {
-    if (!sub.isDirectory()) continue;
+    if (!sub.isDirectory() || sub.name.startsWith('_')) continue; // _hidden = moderated sheets
     for (const f of fs.readdirSync(path.join(sheetsDir, sub.name))) {
       if (!f.endsWith('.json')) continue;
       try {
