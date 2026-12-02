@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1 — Responsive layout + itch page theme assets
+- Phone/tablet CSS: header wraps with a scrollable nav row, grids use minmax(0,1fr), no horizontal overflow at 320-768 px (`node scripts/media/overflow-check.js`).
+- `npm run media` now makes itch theme images: horizontal banner 1920x480, background and embed background 1920x1080, animated cover GIF 630x500, screenshot GIF 640x360 (all under 3 MB) and a theme color table in itch/DESCRIPTION.md.
+
 ## 0.16.0 — Sheet PDF / photo import (OMR)
 - Import accepts PDF, PNG, JPG, TIFF of a piano score. The server runs the optional Audiveris CLI (`AUDIVERIS_CMD`), returns MusicXML and the browser converts it like a normal MusicXML import. New `GET /api/omr/status`, `POST /api/omr` (raw bytes, magic-byte sniffing, 20 MB cap, one job at a time, 20/hour/IP). Without Audiveris the page explains and suggests MIDI/MusicXML.
 

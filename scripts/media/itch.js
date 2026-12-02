@@ -1,11 +1,12 @@
 // itch.io page assets (cover, banner, social preview) rendered from the real screenshots, plus the page text.
 import fs from 'node:fs';
 import path from 'node:path';
+import { itchTheme, THEME } from './itch-theme.js';
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const b64 = (f) => `data:image/png;base64,${fs.readFileSync(f).toString('base64')}`;
 
-const card = (w, h, tagline, shotA, shotB, icon) => {
+export const card = (w, h, tagline, shotA, shotB, icon) => {
   const small = w < 800; // 630x500 cover needs a tighter layout than the wide banners
   const k = small ? { logo: 0.12, title: 0.105, tagTop: 0.3, tagW: 0.42, tag: 0.05, aW: 0.5, aTop: 0.2, bW: 0.36, chips: 0.027 } : { logo: 0.2, title: 0.16, tagTop: 0.36, tagW: 0.42, tag: 0.058, aW: 0.5, aTop: 0.14, bW: 0.34, chips: 0.03 };
   return `<!doctype html><meta charset=utf-8><style>
@@ -22,15 +23,17 @@ background:radial-gradient(900px 500px at 85% -10%,#22d3ee55,transparent),radial
 <div class=chips><span>falling notes</span><span>mic listening</span><span>free sheets</span><span>composer</span><span>MP3 export</span></div>`;
 };
 
-export async function itchAssets(browser, shotsDir, outDir) {
+export async function itchAssets(browser, shotsDir, outDir, vidDir) {
   fs.mkdirSync(outDir, { recursive: true });
   const icon = b64(path.join(root, 'public', 'icons', 'icon-256.png')), a = b64(path.join(shotsDir, '02-player.png')), b = b64(path.join(shotsDir, '06-compose.png'));
-  const sizes = [['cover-630x500', 630, 500, 'Learn piano with falling notes. Play your real piano and the app listens.'], ['banner-1920x1080', 1920, 1080, 'Learn piano with falling notes. Free sheets, a composer, a game — in your browser, on Windows and on Android.'], ['social-1280x640', 1280, 640, 'Learn piano with falling notes. Free, open source.']];
+  const sizes = [['cover-630x500', 630, 500, 'Learn piano with falling notes. Play your real piano and the app listens.'], ['social-1280x640', 1280, 640, 'Learn piano with falling notes. Free, open source.']];
   for (const [name, w, h, tag] of sizes) {
     const page = await browser.newPage({ viewport: { width: w, height: h } }); await page.setContent(card(w, h, tag, a, b, icon)); await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(outDir, name + '.png') }); await page.close(); console.log('  ', name);
   }
   fs.copyFileSync(path.join(root, 'public', 'icons', 'icon-512.png'), path.join(outDir, 'icon-512.png'));
+  fs.rmSync(path.join(outDir, 'banner-1920x1080.png'), { force: true });
+  await itchTheme(browser, shotsDir, vidDir, outDir, path.join(root, 'public', 'icons', 'icon-256.png'), card);
 }
 
 export function itchText(outDir) {
@@ -68,9 +71,28 @@ ${log}
 
 ---
 
+## Page theme (Edit theme on itch) — colors
+| Field | Value |
+|---|---|
+| BG (background color) | \`${THEME.bg}\` |
+| BG2 (secondary / panels) | \`${THEME.bg2}\` |
+| Text | \`${THEME.text}\` |
+| Link | \`${THEME.link}\` |
+| Header / buttons | \`${THEME.button}\` (button text \`${THEME.buttonText}\`) |
+| Border | \`${THEME.border}\` |
+
+## Theme images (itch/)
+| Slot | File | Size |
+|---|---|---|
+| Banner (horizontal, shows ~960 px wide) | \`banner-1920x480.png\` | 1920x480 (4:1) |
+| Background image | \`background-1920x1080.png\` | 1920x1080 (max 3840x2160, under 3 MB) |
+| Embed background (behind the HTML5 game) | \`embed-background-1920x1080.png\` | 1920x1080 |
+| Cover image (animated) | \`cover-630x500.gif\` (static: \`cover-630x500.png\`) | 630x500 (min 315x250, under 3 MB) |
+| Screenshot GIF | \`screenshot-demo-640x360.gif\` | 640x360, under 3 MB |
+
 ## Screenshots to upload (in order)
 01-library, 02-player, 03-player-synthwave, 04-editor, 05-print-sheet, 06-compose, 07-game, 10-player-light, 12-mobile-player — from \`media-out/screens\`.
-## Cover image: \`itch/cover-630x500.png\` · Video: upload \`media-out/video/pianista-demo.mp4\` to YouTube and paste the link on the page.
+## Cover image: \`itch/cover-630x500.gif\` (or .png) · Video: upload \`media-out/video/pianista-demo.mp4\` to YouTube and paste the link on the page.
 
 ## Publish with butler (itch's CLI; you log in once with \`butler login\`)
 \`\`\`

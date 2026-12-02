@@ -34,7 +34,7 @@ Learn piano the fun way. Notes fall toward a keyboard; play them on your **real 
 - Listen button: the whole sheet plays itself without stopping (both hands) as a demo
 - "Mute my key sounds": hear only your own piano (auto-enabled with the mic)
 - Accent color picker as colored circles
-- Import (#/import): MIDI, MusicXML, Pianista JSON, audio/video (beta offline transcriber, optional vocal reduction, tempo guess) and record-yourself-to-lesson
+- Import (#/import): MIDI, MusicXML, sheet PDF/photo (server OMR via optional Audiveris), Pianista JSON, audio/video (beta offline transcriber, optional vocal reduction, tempo guess) and record-yourself-to-lesson
 - 9 animated stage backgrounds (aurora, warp, synthwave, waves, fireflies, floating notes, equalizer, mix) that react to tempo and hits
 - Volume slider; separate left/right colors for black keys; icon theme toggle; colored accent dropdown
 - 8 hit-effect styles (sparks, ripples, fireworks, light beam, confetti, shockwave, stars, mix) scaled by Perfect/Good/Bad, red miss flash, combo milestone banner every 10
@@ -45,6 +45,13 @@ Learn piano the fun way. Notes fall toward a keyboard; play them on your **real 
 - Piano roll view controls: size 60/65/75/80/100%, key range 88/61/49/37, pan (hand tool, Space-drag, middle mouse), ctrl+wheel and pinch zoom, Fit to notes
 - PC keyboard as a piano (player, editor, composer) and Web MIDI keyboards; **Step input** (type notes with keys/MIDI), record to a track from PC keys or MIDI
 - Builds: itch.io HTML5 zip, Windows portable .exe (Electron), Android debug APK (Capacitor), all talking to pianista.ohmcodes.com
+- PC keyboard in 3 rows (low Z-M, mid A-J, high Q-U, Shift = sharp) or the classic 2-row layout with black keys; on-screen octave announcement for [ ] and a live octave readout
+- Keys light up in the Create/Compose roll keyboard (and its row) while you press PC / MIDI keys; the PC-key layout + octave panel sits above the roll
+- Piano-roll keyboard shows every key letter and grows with Size (60-200%)
+- Media automation: `npm run media` regenerates screenshots, demo video + GIF, itch.io cover/banner/page text and the README gallery from the live app
+- **Holiday and worship music**: ~320 public-domain hymns and carols from the Open Hymnal Project (Silent Night, Joy to the World, O Come All Ye Faithful, The First Noel, Away in a Manger, Amazing Grace, Holy Holy Holy, It Is Well…) imported as 4-part lessons (first stanza only), with Christmas / Worship / Easter quick filters
+- Create and Compose recording in two modes: **real piano (microphone)** or **keyboard (PC keys / MIDI)**, 4-beat count-in, quantized to the snap
+- Lean Docker image: only `npm ci` runs at container start (`deploy/runtime-steps.txt`); ~770 sheets, SoundFonts (Git LFS) and harvest state are committed, so no fresh harvest/download is needed
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
 
@@ -56,21 +63,39 @@ Learn piano the fun way. Notes fall toward a keyboard; play them on your **real 
 Mouse / touch (multi-touch chords) · PC keyboard (Z S X D C V G B H N J M, Q 2 W 3 E R 5 T 6 Y 7 U, [ ] = octave) · MIDI keyboard · microphone.
 
 ### Credits & licenses
-Hymns and carols: The Open Hymnal Project (openhymnal.org), public-domain settings.
 Sheets are public domain / CC0 / CC-BY (each lists its source, e.g. the Mutopia Project). SoundFonts: FreePats (CC0 / CC-BY 3.0), GeneralUser GS. SoundFont engine: SpessaSynth (Apache-2.0). MP3 encoder: lamejs (LGPL). Source code MIT.
 
 ### What's new
-### 0.11.0 — Packaging + input
-- itch zip / Electron portable exe / Android APK builds, Caddy sample, developer + user docs; piano-roll size/keys/pan/zoom; PC keyboard + MIDI input everywhere; step input.
+### 0.16.0 — Sheet PDF / photo import (OMR)
+- Import accepts PDF, PNG, JPG, TIFF of a piano score. The server runs the optional Audiveris CLI (`AUDIVERIS_CMD`), returns MusicXML and the browser converts it like a normal MusicXML import. New `GET /api/omr/status`, `POST /api/omr` (raw bytes, magic-byte sniffing, 20 MB cap, one job at a time, 20/hour/IP). Without Audiveris the page explains and suggests MIDI/MusicXML.
 
-### 0.10.0 — Live settings
-- A-B loop, PWA manifest + service worker + icons, hands/mode changes apply instantly, readable dimmed notes with outlines, new black-key hand colors, unique header theme button id, sound picker layout.
+### 0.13.3 — Entrypoint installs dependencies
+- Image ENTRYPOINT runs deploy/run-steps.sh (skips npm ci when node_modules is current) so every container, including the harvester, installs prod deps before starting; fixes "Cannot find package 'dotenv'" on deploy.
 
 ---
 
+## Page theme (Edit theme on itch) — colors
+| Field | Value |
+|---|---|
+| BG (background color) | `#070b16` |
+| BG2 (secondary / panels) | `#0f172a` |
+| Text | `#e5ecf8` |
+| Link | `#22d3ee` |
+| Header / buttons | `#22d3ee` (button text `#06101c`) |
+| Border | `#334155` |
+
+## Theme images (itch/)
+| Slot | File | Size |
+|---|---|---|
+| Banner (horizontal, shows ~960 px wide) | `banner-1920x480.png` | 1920x480 (4:1) |
+| Background image | `background-1920x1080.png` | 1920x1080 (max 3840x2160, under 3 MB) |
+| Embed background (behind the HTML5 game) | `embed-background-1920x1080.png` | 1920x1080 |
+| Cover image (animated) | `cover-630x500.gif` (static: `cover-630x500.png`) | 630x500 (min 315x250, under 3 MB) |
+| Screenshot GIF | `screenshot-demo-640x360.gif` | 640x360, under 3 MB |
+
 ## Screenshots to upload (in order)
 01-library, 02-player, 03-player-synthwave, 04-editor, 05-print-sheet, 06-compose, 07-game, 10-player-light, 12-mobile-player — from `media-out/screens`.
-## Cover image: `itch/cover-630x500.png` · Video: upload `media-out/video/pianista-demo.mp4` to YouTube and paste the link on the page.
+## Cover image: `itch/cover-630x500.gif` (or .png) · Video: upload `media-out/video/pianista-demo.mp4` to YouTube and paste the link on the page.
 
 ## Publish with butler (itch's CLI; you log in once with `butler login`)
 ```

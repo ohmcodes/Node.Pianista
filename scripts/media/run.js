@@ -31,7 +31,7 @@ try {
     for (const f of fs.readdirSync(vid)) if (/^f\d+\.jpg$/.test(f)) fs.unlinkSync(path.join(vid, f)); // keep only the encoded outputs
     console.log(`   ${path.relative(root, mp4)} (${(fs.statSync(mp4).size / 1e6).toFixed(1)} MB), gif ${(fs.statSync(gif).size / 1e6).toFixed(1)} MB`);
   }
-  if (want('itch')) { console.log('itch assets'); await itchAssets(browser, screens, itch); itchText(itch); }
+  if (want('itch')) { console.log('itch assets'); await itchAssets(browser, screens, itch, vid); itchText(itch); }
   if (want('readme')) {
     console.log('readme gallery'); fs.mkdirSync(docsMedia, { recursive: true });
     const pick = ['01-library', '02-player', '03-player-synthwave', '04-editor', '05-print-sheet', '06-compose', '07-game', '09-library-light', '12-mobile-player'];
