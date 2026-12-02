@@ -100,3 +100,18 @@ test('fingering: C major scale, chords, left hand mirror, explicit f wins', () =
   assert.deepEqual(lh.map((e) => e.finger), [5, 3, 1], 'left hand: lowest note = little finger');
   assert.equal(assignFingers([{ t: 0, midi: 60, hand: 'R', f: 4 }])[0].finger, 4);
 });
+
+import { keySignature } from '../public/js/editor/engrave.js';
+test('engrave: key signature, rests, beams, ties', () => {
+  const R = (t, d, midi) => ({ t, d, midi });
+  const sheet = { title: 't', bpm: 100, timeSig: [4, 4], tracks: [
+    { hand: 'R', notes: [R(0, 0.5, 67), R(0.5, 0.5, 69), R(1, 0.5, 71), R(1.5, 0.5, 66), R(2, 6, 74)] }, // F# => G major; last note crosses two barlines
+    { hand: 'L', notes: [R(0, 1, 43)] }] }; // bass: rests after beat 1
+  assert.equal(keySignature(sheet), 1); assert.equal(keySignature({ ...sheet, key: 'F' }), -1);
+  const svg = engrave(sheet)[0];
+  assert.ok(svg.includes('♯'), 'key signature sharp'); assert.ok(svg.includes('stroke-width="3.6"'), 'beam');
+  assert.ok(/Q[\d. ]+ [\d.]+ [\d. -]+/.test(svg), 'tie arc'); assert.ok(svg.includes('<rect'), 'rest');
+  assert.ok(!/♯<\/text><text[^>]*>[^<]*<\/text>.*?F#/.test(svg));
+  const flat = engrave({ ...sheet, tracks: [{ hand: 'R', notes: [R(0, 1, 70), R(1, 1, 65), R(2, 1, 69), R(3, 1, 72)] }] })[0]; assert.ok(flat.includes('♭'));
+  assert.deepEqual(engrave({ ...sheet, tracks: [] }), []);
+});
