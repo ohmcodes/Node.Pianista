@@ -14,6 +14,7 @@ export function renderHelp(view) {
   <h2>Practice options</h2><ul>
     <li><b>Hands</b>: both, right only (the melody/"voice"), or left only (chords/bass). The other hand plays itself as backing.</li>
     <li><b>Check</b>: <i>Pitch</i> needs the right notes; <i>Rhythm only</i> just needs you to play at the right moment.</li>
+    <li>The ♫ button on the stage shows a sheet-music strip on top: a playhead sweeps right across two bars at a time.</li>
     <li>Speed, note letters / Do-Re-Mi / off, key colors and hit effects are all toggleable.</li>
   </ul>
   <h2>Microphone on a tablet / phone</h2><ul><li>Browsers only allow the mic on <b>https://</b> or localhost. Run <code>npm start</code> on your PC and open the <b>https://&lt;pc-ip&gt;:3020</b> address it prints on the tablet (accept the certificate warning once). Plain <code>http://ip:3019</code> cannot use the mic.</li></ul>

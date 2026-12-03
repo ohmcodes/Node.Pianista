@@ -74,6 +74,7 @@ footer a { margin: 0 8px; }
 
 /* player: hide panel + fullscreen */
 .fab { position: absolute; top: 44px; right: 12px; display: flex; gap: 6px; z-index: 3; }
+.fab button.on { outline: 2px solid var(--accent); }
 .fab button { width: 36px; height: 36px; padding: 0; font-size: 16px; border-radius: 10px; background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(6px); }
 .player.nopanel { grid-template-columns: 1fr; } .player.nopanel .panel { display: none; }
 .player:fullscreen, .player.pseudo { background: var(--bg); gap: 0; padding: 0; }

@@ -57,3 +57,6 @@ The lesson keeps the exact times; engraving rounds to 0.25 beat so rests, beams 
 
 ## Hymn difficulty
 All Open Hymnal tunes are 4-part, so the generic classifier called them all intermediate. hymnLevel scores rhythm density + voices per hand + range; thresholds are the 25th/85th percentile of the set. Re-run `node scripts/harvest/reclassify.js --only hymns` after tuning (it keeps file formatting and only rewrites changed files).
+
+## Notes strip pages instead of continuous scroll
+The overlay (engine/strip.js) pages two bars at a time with a sweeping playhead rather than scrolling notes under a fixed line: the staff stays still so you can read ahead, and it costs no per-frame layout. Pitches use one diatonic scale (C4 = 35) shared by both staves, sharps drawn as accidentals on the natural below. It is hidden when the stage is too short.

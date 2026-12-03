@@ -1,4 +1,5 @@
 /** Canvas renderer: falling notes, keyboard, hit VFX. Pure view of Player state. */
+import { drawStrip } from './strip.js';
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const SOLFEGE = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Ti'];
 const isBlack = (m) => [1, 3, 6, 8, 10].includes(m % 12);
@@ -304,6 +305,7 @@ export class Stage {
       else if (f.kind === 'miss') { g.globalAlpha = (1 - p) * 0.9; g.fillStyle = '#f87171'; g.fillRect(f.x - f.w / 2, f.y - 4, f.w, 4 + 10 * p); }
     }
     g.globalAlpha = 1;
+    if (this.opts.strip) drawStrip(g, this, css);
     for (const q of this.pops) { q.age += dt; q.y -= 40 * dt; }
     this.pops = this.pops.filter((q) => q.age < 0.9);
     g.textAlign = 'center'; g.font = '700 16px system-ui';

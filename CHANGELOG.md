@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Player: toggleable notes strip (♫ button on the stage, remembered). A grand staff overlay on top of the falling notes; the playhead sweeps left to right across two bars, then the next page appears. Notes turn green/red as you hit/miss them (engine/strip.js).
+
 ## 0.17.0 — Backlog sweep
 - Import: compressed MusicXML (.mxl) read in the browser (shared/zip.js, DecompressionStream, no library).
 - Engraver (print/PDF): key signatures (from sheet.key or estimated), time signature, rests, beams, ties across barlines, accidentals only when needed (naturals, per-bar reset).

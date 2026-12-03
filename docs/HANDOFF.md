@@ -111,6 +111,7 @@ Verified in a browser/automation: the player flow, wait/follow judging, hands sw
 4. For UI verification use the in-app browser against http://localhost:3019 (hard-reload after edits).
 
 ## 9. Change log of this doc
+- 2026-12-03: notes strip overlay (♫ toggle, engine/strip.js). Not visually verified in a browser yet (pane could not reach localhost); check layout vs HUD/fab on small screens.
 - 2026-12-01: 0.17.0 backlog sweep (mxl, engraver, moderation/profile, anti-cheat timing, hymn levels, Play release build). NOT done: voice separation/ML transcriber (needs models), new harvest sources (licence checks), Windows code signing (cert), OAuth in embeds (design), real-device checks.
 - 2026-12-01: sheet PDF/image import (OMR via optional Audiveris), CHANGELOG 0.16.0.
 - 2026-12-01: created after phases 0–9 + hymns/recording/Docker work (CHANGELOG 0.13.0).

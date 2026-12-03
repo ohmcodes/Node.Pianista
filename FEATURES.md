@@ -5,6 +5,7 @@
 - Wait-for-me and Play-along modes; Perfect / Good / Bad / Missed judging, combo, score, 1-5 star result
 - Microphone note detection (chords supported), device picker (PC / tablet / USB-C), sensitivity, rhythm-only check
 - Hands: both / right (voice) / left (chords); backing sound toggle
+- Notes strip: toggleable grand-staff overlay with a playhead moving to the right (♫ button)
 - Toggles: letters / Do-Re-Mi / off, speed, key colors, hit effects
 - Built-in acoustic piano synth
 - Library: 15 starter sheets (public domain / original), search, genre/level/hands filters, personal star ratings, local progress

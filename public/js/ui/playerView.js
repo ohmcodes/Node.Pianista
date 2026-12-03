@@ -28,7 +28,7 @@ export async function renderPlayer(view, id, opts = {}) {
       <div class="stagewrap" id="sw"><canvas id="cv"></canvas>
         <div class="hud"><span id="score">0</span><span id="combo"></span><span id="status"></span></div>
         <button id="mutedBadge" class="mutedbadge" hidden title="Click to let the app play sound again">🔇 App sound muted · click to unmute</button>
-        <div class="fab"><button id="pp" title="Start / pause">▶</button><button id="tp" title="Show / hide panel">☰</button><button id="fs" title="Full screen">⛶</button></div>
+        <div class="fab"><button id="pp" title="Start / pause">▶</button><button id="ns" title="Show / hide the scrolling notes strip (staff on top)">♫</button><button id="tp" title="Show / hide panel">☰</button><button id="fs" title="Full screen">⛶</button></div>
         <div class="overlay" id="ov"><div class="box" id="ovb"></div></div></div>
       <div class="panel">
         <div class="row"><button class="primary" id="go">Start</button><button id="rs">Restart</button><button id="listen" title="Play the whole sheet by itself, no stopping">▶ Listen</button></div>
@@ -74,6 +74,7 @@ export async function renderPlayer(view, id, opts = {}) {
   const onFs = () => { if (!document.fullscreenElement) pl.classList.remove('pseudo'); setTimeout(() => stage.resize(), 100); };
   document.addEventListener('fullscreenchange', onFs);
   $('pp').onclick = () => $('go').click();
+  $('ns').onclick = () => { S.strip = !S.strip; store.setSetting('strip', S.strip); apply(); };
   let loopA = null;
   const loopText = () => { $('lt').textContent = player.loop ? `Looping beats ${player.loop.a.toFixed(1)}–${player.loop.b.toFixed(1)}` : loopA != null ? `A = ${loopA.toFixed(1)}, now press B` : ''; };
   $('la').onclick = () => { loopA = Math.max(0, Math.floor(player.pos)); player.setLoop(null); loopText(); };
@@ -93,7 +94,8 @@ export async function renderPlayer(view, id, opts = {}) {
     $('backhint').textContent = S.hands === 'B' && (S.backingMode === 'other' || S.backingMode === 'both') ? 'Hands = Both: you play everything, so there is no other hand. Pick Right or Left hand to hear the rest.' : '';
     synth.setMuted(S.muteKeys && !player.demo);
     $('mutedBadge').hidden = !(S.muteKeys && !player.demo);
-    Object.assign(stage.opts, { labels: S.labels, fingers: S.fingers === 'on', vfx: S.vfx, bg: S.bgStyle !== 'off', bgStyle: S.bgStyle, colorR: S.colorR, colorL: S.colorL, colorRB: S.colorRB, colorLB: S.colorLB, hitFx: S.hitFx });
+    Object.assign(stage.opts, { labels: S.labels, fingers: S.fingers === 'on', vfx: S.vfx, bg: S.bgStyle !== 'off', bgStyle: S.bgStyle, colorR: S.colorR, colorL: S.colorL, colorRB: S.colorRB, colorLB: S.colorLB, hitFx: S.hitFx, strip: !!S.strip });
+    $('ns').classList.toggle('on', !!S.strip);
     synth.setVolume(S.volume);
     mic.sens = S.sens;
     $('sv').textContent = S.speed.toFixed(2) + '×';
