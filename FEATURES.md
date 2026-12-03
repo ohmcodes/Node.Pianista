@@ -5,6 +5,7 @@
 - Wait-for-me and Play-along modes; Perfect / Good / Bad / Missed judging, combo, score, 1-5 star result
 - Microphone note detection (chords supported), device picker (PC / tablet / USB-C), sensitivity, rhythm-only check
 - Hands: both / right (voice) / left (chords); backing sound toggle
+- Neon look: "Rising embers + neon line" hit effect and "Neon embers (dark)" background
 - Notes strip: toggleable grand-staff overlay with a playhead moving to the right (♫ button)
 - Toggles: letters / Do-Re-Mi / off, speed, key colors, hit effects
 - Built-in acoustic piano synth

@@ -60,3 +60,6 @@ All Open Hymnal tunes are 4-part, so the generic classifier called them all inte
 
 ## Notes strip pages instead of continuous scroll
 The overlay (engine/strip.js) pages two bars at a time with a sweeping playhead rather than scrolling notes under a fixed line: the staff stays still so you can read ahead, and it costs no per-frame layout. Pitches use one diatonic scale (C4 = 35) shared by both staves, sharps drawn as accidentals on the natural below. It is hidden when the stage is too short.
+
+## Transcriber cleanup is per frame, and tuned by plausibility
+FFT leakage and piano overtones (2nd-6th partial) make a naive detector report 7+ simultaneous notes where a pianist plays 2-5. `cleanFrame` (shared/transcribe.js) removes a note that sits on a harmonic of a clearly louder lower note, keeps only the stronger of two adjacent semitones, and caps polyphony at 8. Defaults (`ghostDb` 6, `adjDb` 3, `maxPoly` 8) were tuned on one clip by polyphony and the visual piano-roll, NOT against ground truth: pixel-reading the lit keys of a video fails because visualizers zoom/pan the keyboard. A real benchmark needs a MIDI + matching audio pair.

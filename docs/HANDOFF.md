@@ -62,6 +62,8 @@ Env for packaging: `JAVA_HOME=C:\Java\jdk-17.0.21+9`, `ANDROID_HOME=C:\Users\ohm
 ## 5. Status (what exists, all pushed to main)
 Phases 0–9 done: player (wait/follow/listen/loop/metronome/backing modes), mic detection, PC keyboard (3-row + classic), Web MIDI, multi-touch; library with ~768 sheets (15 starter, ~450 Mutopia piano, ~320 Open Hymnal hymns/carols: 61 holiday, 252 worship, 6 easter) with chips + filters + ratings; accounts (guest/Google/itch, Bearer tokens) + synced progress + comments + community publishing; editor (piano roll, lyrics, step input, record via mic or keyboard, print/PDF); composer (multi-track, 7 instruments, record, export MP3/WAV/MIDI, make lesson); import (MIDI, MusicXML, audio/video beta transcriber, record-to-lesson); game (daily challenge, leaderboards); SoundFont picker (YDP grand, Kawai upright, GeneralUser GS, user .sf2); PWA; builds for itch zip / Electron portable exe / Android debug APK; media automation. See FEATURES.md and CHANGELOG.md (latest 0.13.0).
 
+**Added 2026-12-03 (unreleased, see CHANGELOG "Unreleased"):** notes strip overlay (♫ on the stage; `public/js/engine/strip.js`, pushed), neon embers hit effect + dark background (`stage.js` `fxEmbers`, `drawNeonLine`, bg `ember`), transcriber `cleanFrame` (`shared/transcribe.js`). Previews were rendered with Playwright + Edge against a second server on another port (`PORT=3055 node server.js`); in-app browser pane could not reach localhost.
+
 Verified in a browser/automation: the player flow, wait/follow judging, hands switching live, multi-touch, editor/compose interactions, MP3/WAV/MIDI export, SoundFont playback (3 banks), transcriber on synthetic audio, Electron app launches and renders, APK builds and has mic permissions, 21 tests.
 **NOT verified:** real microphone on a tablet/phone (only synthetic spectra), APK installed on a device/emulator, Google/itch sign-in (no client IDs), itch embed mic permission, Docker run, DNS/TLS on pianista.ohmcodes.com, real MIDI/PC-keyboard hardware.
 
@@ -94,6 +96,8 @@ Verified in a browser/automation: the player flow, wait/follow judging, hands sw
 - Wake lock (`ui/wake.js`) and chord-aware detection (`expectedNow` -> `mic.expectedFn` -> `detectNotes(opt.expected)`) are unit-tested with synthetic spectra only. Verify on a real tablet + acoustic piano; tune `prominence*0.6`, `minDb-8`, the +4 dB onset and the 1.5 s big-chord forgiveness if needed.
 
 ## 7. Backlog / ideas (not done)
+- **Transcriber accuracy:** `cleanFrame` defaults were tuned by eye on ONE 58 s clip (no ground truth; pixel-reading a visualizer video fails because it zooms/pans). Next: a MIDI + matching-audio benchmark for a real F1, then an ML model (Basic Pitch) behind `transcribe()`. Reference test audio is NOT in the repo (copyrighted); ask the owner for a public-domain recording.
+- **More effects ideas (Pianovera-style, own code):** lighting looks (cinematic/studio), a "line + notes" score layout, learn-in-sections mode, MP4 export of the falling view (reuse `npm run media` capture), auto-zoom of the keyboard range.
 - **Verify on real devices:** tablet/phone mic (tune `Mic.sens`, `detect.js` thresholds `minDb`/`prominence`), APK on a phone/emulator, itch embed mic, Docker run, MIDI keyboard.
 - Google/itch OAuth: needs `GOOGLE_CLIENT_ID` / `ITCH_CLIENT_ID` in `.env`; itch-in-iframe and Electron/Capacitor sign-in flows are not designed (redirect URI is origin-based).
 - More harvest sources (only after verifying robots + licence per source): OpenScore (CC0 MusicXML — needs MusicXML zip/`.mxl` reader), Wikimedia Commons PD scores, IMSLP PD works with machine-readable licence. Hymns: `Hymns for 'beginner'` currently all intermediate (4-part).
@@ -111,6 +115,7 @@ Verified in a browser/automation: the player flow, wait/follow judging, hands sw
 4. For UI verification use the in-app browser against http://localhost:3019 (hard-reload after edits).
 
 ## 9. Change log of this doc
+- 2026-12-03: neon embers effect/background and transcriber `cleanFrame` (tuned on one clip, no ground truth; see GUIDELINES). Backlog: ML transcriber (Basic Pitch), a MIDI+audio benchmark.
 - 2026-12-03: notes strip overlay (♫ toggle, engine/strip.js). Not visually verified in a browser yet (pane could not reach localhost); check layout vs HUD/fab on small screens.
 - 2026-12-01: 0.17.0 backlog sweep (mxl, engraver, moderation/profile, anti-cheat timing, hymn levels, Play release build). NOT done: voice separation/ML transcriber (needs models), new harvest sources (licence checks), Windows code signing (cert), OAuth in embeds (design), real-device checks.
 - 2026-12-01: sheet PDF/image import (OMR via optional Audiveris), CHANGELOG 0.16.0.

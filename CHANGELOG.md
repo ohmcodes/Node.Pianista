@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- New hit effect "Rising embers + neon line" and background "Neon embers (dark)": embers drift up off the hit line, the hit line becomes a flickering jagged neon glow that flares on every hit (inspired by neon falling-note videos; own code, no assets).
+- Audio transcriber: per-frame cleanup (`cleanFrame`) drops overtone ghosts, semitone leakage and caps polyphony. On a 58 s solo-piano clip: 569 -> 365 notes, average simultaneous notes 7.3 -> 4.2, max 14 -> 8, notes at C6+ 183 -> 70.
 - Player: toggleable notes strip (♫ button on the stage, remembered). A grand staff overlay on top of the falling notes; the playhead sweeps left to right across two bars, then the next page appears. Notes turn green/red as you hit/miss them (engine/strip.js).
 
 ## 0.17.0 — Backlog sweep

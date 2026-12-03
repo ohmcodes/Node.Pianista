@@ -141,8 +141,29 @@ export class Stage {
         const h = st.bars[i] * H * 0.7; g.fillStyle = cols[i % 3]; g.globalAlpha = 0.28 + st.bars[i] * 0.4; g.fillRect(i * w + 2, H - h, w - 4, h);
       } g.globalAlpha = 1;
     };
-    const layers = { aurora: [aurora, stars], stars: [stars], warp: [aurora, warp], synthwave: [synth], waves: [waves], fireflies: [aurora, flies], notes: [aurora, notes], equalizer: [eq], mix: [aurora, waves, flies, notes] };
+    const ember = () => { // dark stage, red glow rising off the hit line, embers drifting up (pulse on hits)
+      const gr = g.createLinearGradient(0, H, 0, H * 0.4); gr.addColorStop(0, this.opts.colorR + '77'); gr.addColorStop(1, this.opts.colorR + '00');
+      g.globalAlpha = 0.45 + P * 0.45; g.fillStyle = gr; g.fillRect(0, H * 0.4, W, H * 0.6); g.globalAlpha = 1;
+      if (!st.em) st.em = Array.from({ length: 70 }, () => ({ x: rnd(), y: rnd(), s: 0.03 + rnd() * 0.07, p: rnd() * 6, z: 1 + rnd() * 2.2 }));
+      g.fillStyle = this.opts.colorR;
+      for (const e of st.em) {
+        e.y -= (e.s + speed * 0.5) * dt * (1 + P); if (e.y < -0.03) { e.y = 1.02; e.x = rnd(); }
+        g.globalAlpha = Math.min(1, (0.15 + 0.55 * Math.abs(Math.sin(st.t * 1.3 + e.p)) + P * 0.3) * (0.4 + e.y * 0.8));
+        g.fillRect((e.x + Math.sin(st.t * 0.7 + e.p) * 0.015) * W, e.y * H, e.z, e.z);
+      } g.globalAlpha = 1;
+    };
+    const layers = { ember: [ember], aurora: [aurora, stars], stars: [stars], warp: [aurora, warp], synthwave: [synth], waves: [waves], fireflies: [aurora, flies], notes: [aurora, notes], equalizer: [eq], mix: [aurora, waves, flies, notes] };
     for (const fn of layers[style] || layers.aurora) fn();
+  }
+
+  /** Flickering neon hit line: a jagged glow that flares for a moment on every hit. */
+  drawNeonLine(g, dt) {
+    this.neonK = Math.max(0, (this.neonK || 0) - dt * 2.2);
+    const t = performance.now() / 1000, amp = 2 + 11 * this.neonK, col = this.opts.colorR;
+    g.save(); g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 10 + 16 * this.neonK; g.lineWidth = 1.5 + 1.5 * this.neonK; g.globalAlpha = 0.85;
+    g.beginPath();
+    for (let x = 0; x <= this.W; x += 5) { const n = Math.sin(x * 0.07 + t * 9) + Math.sin(x * 0.19 - t * 13) * 0.6 + Math.sin(x * 0.41 + t * 21) * 0.3; const y = this.hitY - 2 - Math.abs(n) * amp * 0.5; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke(); g.restore();
   }
 
   fingerBadge(g, n, cx, cy, r) {
@@ -173,12 +194,12 @@ export class Stage {
 
   /** Hit effect at the struck key. grade scales intensity (perfect > good > bad). Style from opts.hitFx. */
   burst(midi, color, grade = 'perfect') {
-    this.hitPulse = 1; if (this.x.has(midi)) this.lastHitX = this.x.get(midi) + this.w.get(midi) / 2;
+    this.hitPulse = 1; this.neonK = 1; if (this.x.has(midi)) this.lastHitX = this.x.get(midi) + this.w.get(midi) / 2;
     if (!this.opts.vfx || !this.x.has(midi)) return;
     const cx = this.x.get(midi) + this.w.get(midi) / 2, y = this.hitY, kw = this.w.get(midi);
     const k = grade === 'perfect' ? 1 : grade === 'good' ? 0.7 : 0.4; const rnd = Math.random;
     const palette = [color, this.opts.colorR, this.opts.colorL, '#ffffff', '#fbbf24'];
-    const styles = { sparks: this.fxSparks, ripples: this.fxRipples, fireworks: this.fxFireworks, beam: this.fxBeam, confetti: this.fxConfetti, shockwave: this.fxShock, stars: this.fxStars };
+    const styles = { sparks: this.fxSparks, ripples: this.fxRipples, fireworks: this.fxFireworks, beam: this.fxBeam, confetti: this.fxConfetti, shockwave: this.fxShock, stars: this.fxStars, embers: this.fxEmbers };
     let pick = this.opts.hitFx || 'mix';
     if (pick === 'off') return;
     if (pick === 'mix') { const all = Object.keys(styles); pick = grade === 'perfect' ? 'combo' : all[(rnd() * all.length) | 0]; }
@@ -191,6 +212,10 @@ export class Stage {
       const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 170 * (0.6 + k);
       this.parts.push({ x: cx, y, vx: Math.cos(a) * s, vy: -Math.abs(Math.sin(a)) * s - 40, life: 0.7 + Math.random() * 0.4, age: 0, color, size: 3 });
     }
+  }
+  /** Small glowing embers that drift UP off the hit line and sway as they fade (inspired by neon falling-note videos). */
+  fxEmbers(cx, y, kw, color, k) {
+    for (let i = 0; i < 12 + 20 * k; i++) this.parts.push({ x: cx + (Math.random() - 0.5) * kw * 1.4, y: y - 2, vx: (Math.random() - 0.5) * 46, vy: -(30 + Math.random() * 120 * (0.5 + k)), grav: -24, life: 0.9 + Math.random() * 1.1, age: 0, color, size: 1.5 + Math.random() * 2 });
   }
   fxRipples(cx, y, kw, color, k) {
     for (let i = 0; i < 2; i++) this.fx.push({ kind: 'ring', x: cx, y, age: -i * 0.12, life: 0.75, r: 50 + 70 * k, color, w: 3 });
@@ -263,6 +288,7 @@ export class Stage {
     // hit line glow
     g.fillStyle = p.waiting ? 'rgba(250,204,21,.9)' : (css.getPropertyValue('--accent').trim() || '#22d3ee');
     g.fillRect(0, this.hitY - 2, this.W, 2);
+    if (this.opts.bgStyle === 'ember' || this.opts.hitFx === 'embers') this.drawNeonLine(g, dt); // flickering jagged glow along the hit line
     // keyboard
     const now = performance.now();
     const keyDraw = (m, black) => {

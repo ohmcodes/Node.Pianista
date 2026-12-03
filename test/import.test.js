@@ -67,3 +67,16 @@ test('.mxl: unzips container.xml root file (deflate) in the browser reader', asy
   assert.equal(musicXmlToLesson(out).tracks[0].notes[0].midi, 62);
   await assert.rejects(mxlToXml(new TextEncoder().encode('not a zip at all, definitely not').buffer), /Not a zip/);
 });
+
+test('cleanFrame drops overtone ghosts, semitone leakage and caps polyphony', async () => {
+  const { cleanFrame } = await import('../public/js/shared/transcribe.js');
+  // C3 loud; its 2nd/3rd partials (C4, G4) far weaker -> ghosts; E4 is a real, loud note
+  const a = cleanFrame(new Map([[48, -20], [60, -40], [67, -42], [64, -22]]));
+  assert.deepEqual([...a.keys()].sort(), [48, 64]);
+  // leakage: weak neighbour of a strong note goes, an equally strong neighbour stays (a true semitone cluster)
+  assert.deepEqual([...cleanFrame(new Map([[70, -20], [71, -35]])).keys()], [70]);
+  assert.equal(cleanFrame(new Map([[70, -20], [71, -21]])).size, 2);
+  // polyphony cap keeps the loudest
+  const many = new Map(Array.from({ length: 12 }, (_, i) => [40 + i * 3, -20 - i]));
+  assert.equal(cleanFrame(many, { maxPoly: 5 }).size, 5);
+});

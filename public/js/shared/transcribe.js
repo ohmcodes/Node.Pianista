@@ -26,6 +26,27 @@ export function fft(re, im) {
   }
 }
 
+/** Semitone offsets above a fundamental where its overtones 2..6 land (octave, 12th, 2 octaves, major 17th, 19th). */
+const HARMONICS = [12, 19, 24, 28, 31];
+
+/**
+ * Per-frame cleanup of the detected notes (mutates and returns the Map midi -> dB), in three passes:
+ *  1. overtone ghosts: a note sitting on a harmonic of a lower, clearly louder note is dropped (a real note is not 6+ dB under its own partial).
+ *  2. semitone clusters: FFT leakage lights neighbouring semitones; of two adjacent notes the weaker one goes unless it is within `adjDb` (a true cluster).
+ *  3. polyphony cap: keep only the `maxPoly` strongest (a human has 10 fingers; a clean piano frame rarely shows more than ~6-8 keys).
+ */
+export function cleanFrame(act, o = {}) {
+  const ghostDb = o.ghostDb ?? 6, adjDb = o.adjDb ?? 3, maxPoly = o.maxPoly ?? 8;
+  const drop = new Set();
+  for (const [m, p] of act) {
+    for (const h of HARMONICS) { const b = act.get(m - h); if (b !== undefined && p < b - ghostDb) { drop.add(m); break; } }
+    for (const n of [m - 1, m + 1]) { const q = act.get(n); if (q !== undefined && q > p + adjDb) { drop.add(m); break; } }
+  }
+  for (const m of drop) act.delete(m);
+  if (act.size > maxPoly) for (const [m] of [...act].sort((a, b) => b[1] - a[1]).slice(maxPoly)) act.delete(m);
+  return act;
+}
+
 /** Mono samples (Float32Array) -> [{t,d,midi}] in seconds. Async + yields so the UI stays alive. */
 export async function transcribe(x, sr, o = {}) {
   const N = o.fft || 8192, hop = o.hop || 512, lo = o.lo ?? 36, hi = o.hi ?? 96, rel = o.rel ?? 38, prom = o.prom ?? 14;
@@ -53,6 +74,7 @@ export async function transcribe(x, sr, o = {}) {
     // spectral-leakage gate: real notes are within ~24 dB of the frame's strongest note; sidelobes are far weaker
     let top = -200; for (const p of act.values()) if (p > top) top = p;
     for (const [m, p] of act) if (p < top - (o.frameRel ?? 24)) act.delete(m);
+    cleanFrame(act, o);
     for (const [m, p] of act) {
       const prev = lastPeak.get(m);
       if (open.has(m) && prev !== undefined && p - prev >= (o.restrike ?? 8)) { close(m, f); open.set(m, { f }); } // re-struck key
