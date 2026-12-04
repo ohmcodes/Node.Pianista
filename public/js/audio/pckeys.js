@@ -61,13 +61,13 @@ export function bindKeyboardPanel(root, cb, { base = 48, pedal = false } = {}) {
   let unbind; const paint = () => { oct.textContent = describe(unbind?.octave?.() ?? base, sel.value); };
   unbind = bindComputerKeyboard({ ...cb, onOctave: (o) => { cb.onOctave?.(o); paint(); } }, { base, layout: () => sel.value, pedal });
   root.querySelector('.kb-map').onclick = openMapDialog;
-  const sus = root.querySelector('.kb-sus'); sus.value = sustain.mode; sus.onchange = () => { store.setSetting('sustainMode', sus.value); sustain.setMode(sus.value); toast('Sustain: ' + sus.options[sus.selectedIndex].text); };
+  const sus = root.querySelector('.kb-sus'); sus.value = sustain.mode; sus.onchange = () => { store.setSetting('sustainMode', sus.value); sustain.setMode(sus.value); document.querySelectorAll('.kb-sus').forEach((x) => { x.value = sus.value; }); toast('Sustain: ' + sus.options[sus.selectedIndex].text); };
   sel.onchange = () => { store.setSetting('kbLayout', sel.value); paint(); toast(describe(unbind.octave(), sel.value)); }; paint();
   return unbind;
 }
 
 let volToast = 0;
-/** MIDI volume (CC7, a knob or fader on the keyboard): sets the app volume everywhere and moves any visible Volume slider. */
+/** MIDI volume (CC7 by default, or whatever knob you bound): sets the app volume everywhere and moves any visible Volume slider. */
 function setVolume(v) {
   synth.setVolume(v); store.setSetting('volume', v);
   document.querySelectorAll('input#volume').forEach((el) => { el.value = v; });
@@ -79,13 +79,54 @@ export function toggleAutoSustain() {
   const next = sustain.mode === 'auto' ? 'hold' : 'auto'; store.setSetting('sustainMode', next); sustain.setMode(next); document.querySelectorAll('.kb-sus').forEach((s) => { s.value = next; });
   toast(next === 'auto' ? 'Auto sustain ON  (press Backslash again to turn off)' : 'Auto sustain OFF  (pedal mode: hold)');
 }
-midimap.register({ volume: setVolume, autoSustain: toggleAutoSustain }); // available on every screen
 
-/** Web MIDI input (USB / Bluetooth keyboards; Chrome, Edge, Android). Hot-plug aware. @returns unbind(). */
+/** MIDI keyboard shift: octave and live transpose apply to every MIDI note you play (until reset or reload). */
+export const midiShift = { octave: 0, transpose: 0 };
+const shiftText = () => `Octave ${midiShift.octave >= 0 ? '+' : ''}${midiShift.octave} · Transpose ${midiShift.transpose >= 0 ? '+' : ''}${midiShift.transpose}`;
+const shiftBy = (key, d, lim) => { midiShift[key] = Math.max(-lim, Math.min(lim, midiShift[key] + d)); toast(shiftText()); };
+
+/** Previous / next sound (SoundFont patch) from anywhere. */
+async function cycleSound(dir) {
+  const sf = await import('./sf.js'); const banks = await sf.manifest(), mine = await sf.userBanks();
+  const ids = ['builtin', ...banks.map((b) => b.id), ...mine.map((n) => `user:${n}`)], names = ['Built-in piano', ...banks.map((b) => b.name), ...mine.map((n) => n)];
+  const i = (Math.max(0, ids.indexOf(sf.currentSound())) + dir + ids.length) % ids.length; toast('Sound: ' + names[i]);
+  try { await sf.setSound(ids[i], () => {}); document.querySelectorAll('.sf-select').forEach((el) => { el.value = ids[i]; }); } catch (e) { toast('Sound error: ' + e.message); }
+}
+/** Sound shaping knobs (attack / decay / release / cutoff / resonance) work on SoundFont sounds through the standard MIDI controllers. */
+let ccToast = 0;
+const shaper = (name, cc) => async (v) => {
+  const sf = await import('./sf.js'); const ok = sf.controlChange(cc, v); const now = performance.now();
+  if (now - ccToast > 500) { ccToast = now; toast(ok ? `${name} ${Math.round(v * 100)}%` : `${name}: pick a SoundFont sound first (Sound menu)`); }
+};
+
+midimap.register({
+  volume: setVolume, autoSustain: toggleAutoSustain,
+  octave: (d) => shiftBy('octave', d, 4), transpose: (d) => shiftBy('transpose', d, 12),
+  octaveUp: () => shiftBy('octave', 1, 4), octaveDown: () => shiftBy('octave', -1, 4), transposeUp: () => shiftBy('transpose', 1, 12), transposeDown: () => shiftBy('transpose', -1, 12),
+  shiftReset: () => { midiShift.octave = 0; midiShift.transpose = 0; toast('Octave and transpose reset'); },
+  pedal: (on) => sustain.set(!!on, 'midi'), soundPrev: () => cycleSound(-1), soundNext: () => cycleSound(1),
+  attack: shaper('Attack', 73), decay: shaper('Decay', 75), release: shaper('Release', 72), cutoff: shaper('Cutoff', 74), resonance: shaper('Resonance', 71),
+}); // always available, on every screen
+
+// ---- Web MIDI hub: ONE connection for the whole app (hotkeys work on every screen); screens subscribe with bindMidi() ----
+const hub = { started: false, access: null, names: undefined, subs: new Set(), active: new Map() }; // active: physical note -> sounded note (so a note-off matches its transposed note-on)
+const tellStatus = (names) => { hub.names = names; for (const sub of hub.subs) sub.onStatus?.(names); document.getElementById('midiBtn')?.classList.toggle('on', !!names?.length); };
+function onMsg(e) {
+  if (midimap.handle(e.data)) return;
+  const [s, d1, d2] = e.data, k = s & 0xf0;
+  if (k === 0xb0 && d1 === 64) { sustain.set(d2 >= 64, 'midi'); return; }
+  if (k === 0x90 && d2 > 0) { const m = Math.max(0, Math.min(127, d1 + midiShift.octave * 12 + midiShift.transpose)); hub.active.set(d1, m); for (const sub of hub.subs) sub.cb.onDown(m, d2 / 127); }
+  else if (k === 0x80 || (k === 0x90 && d2 === 0)) { const m = hub.active.get(d1) ?? d1; hub.active.delete(d1); for (const sub of hub.subs) sub.cb.onUp(m); }
+}
+export function startMidiHub() {
+  if (hub.started) return; hub.started = true; store.setSetting('midiSeen', true);
+  if (!navigator.requestMIDIAccess) { tellStatus(null); return; }
+  const hook = () => { const names = []; hub.access.inputs.forEach((i) => { names.push(i.name); i.onmidimessage = onMsg; }); tellStatus(names); };
+  navigator.requestMIDIAccess().then((a) => { hub.access = a; a.onstatechange = hook; hook(); }).catch(() => tellStatus([]));
+}
+
+/** Screens call this to receive MIDI notes: cb {onDown(midi, velocity 0..1), onUp(midi)}. @returns unbind(). */
 export function bindMidi(cb, onStatus = () => {}) {
-  let access = null, dead = false;
-  const hook = () => { const names = []; access?.inputs.forEach((i) => { names.push(i.name); i.onmidimessage = (e) => { if (midimap.handle(e.data)) return; const [s, d1, d2] = e.data; const k = s & 0xf0; if (k === 0xb0 && d1 === 7) setVolume(d2 / 127); else if (k === 0xb0 && d1 === 64) sustain.set(d2 >= 64, 'midi'); else if (k === 0x90 && d2 > 0) cb.onDown(d1, d2 / 127); else if (k === 0x80 || (k === 0x90 && d2 === 0)) cb.onUp(d1); }; }); onStatus(names); };
-  if (navigator.requestMIDIAccess) navigator.requestMIDIAccess().then((a) => { if (dead) return; access = a; a.onstatechange = hook; hook(); }).catch(() => onStatus([]));
-  else onStatus(null);
-  return () => { dead = true; sustain.set(false, 'midi'); access?.inputs.forEach((i) => { i.onmidimessage = null; }); if (access) access.onstatechange = null; };
+  startMidiHub(); const sub = { cb, onStatus }; hub.subs.add(sub); if (hub.names !== undefined) onStatus(hub.names);
+  return () => { hub.subs.delete(sub); for (const m of hub.active.values()) cb.onUp(m); sustain.set(false, 'midi'); };
 }

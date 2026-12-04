@@ -147,6 +147,14 @@ export class Roll {
     if (this.drag) { const was = this.drag.mode; this.drag0 = this.drag; this.drag = null; this.cv.style.cursor = this.opts.pan ? 'grab' : 'crosshair'; if (was === 'range' || was === 'hstart' || was === 'hend') { if (was === 'range' && !this.drag0?.moved && this.end == null) this.cb.onSeek?.(this.start); else this.cb.onLoop?.(this.start, this.end); } else if (was !== 'pan' && was !== 'seek') this.cb.onChange(); }
   }
 
+  /** MIDI hotkeys "set L / set R": loop start / end at the playhead (or at the start marker / 4 beats after it when stopped). */
+  loopPoint(which) {
+    const here = this.snap(Math.max(0, this.playhead ?? (which === 'a' ? this.start : this.start + 4)));
+    if (which === 'a') { this.start = here; if (this.end != null && this.end <= here) this.end = null; } else { if (here <= this.start) return; this.end = here; }
+    this.draw(); this.cb.onLoop?.(this.start, this.end);
+  }
+  loopClear() { this.end = null; this.draw(); }
+
   /** Scrub: set the play-start marker (snapped to the grid) and tell the screen so it can jump live playback. */
   seek(beat) { this.start = this.snap(Math.max(0, beat)); this.cb.onSeek?.(this.start); this.draw(); }
 

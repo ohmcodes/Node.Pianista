@@ -7,7 +7,7 @@ import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { store } from './store.js';
 import { RANGES } from '../editor/roll.js';
 import { Recorder } from '../audio/recorder.js';
-import { midimap } from '../audio/midimap.js';
+import { midimap, cycleSelect, setRange01 } from '../audio/midimap.js';
 import { bindKeyboardPanel, bindMidi, keyboardPanelHtml } from '../audio/pckeys.js';
 import { api, auth } from '../api.js';
 import { allItems, loadSheet, esc } from './library.js';
@@ -210,6 +210,7 @@ export async function renderEditor(view, id) {
     } catch (e) { $('sharemsg').textContent = e.message; }
   };
 
-  const unMap = midimap.register({ record: () => $('rec').click(), playpause: () => $('play').click(), stop: () => (recorder.active ? recorder.stop() : stop()) });
+  const unMap = midimap.register({ record: () => $('rec').click(), playpause: () => $('play').click(), stop: () => (recorder.active ? recorder.stop() : stop()),
+    trackPrev: () => cycleSelect($('hand'), -1), trackNext: () => cycleSelect($('hand'), 1), loopA: () => roll.loopPoint('a'), loopB: () => roll.loopPoint('b'), loopClear: () => { roll.loopClear(); msg(''); }, zoom: (v) => setRange01($('zoom'), v), vzoom: (v) => setRange01($('vzoom'), v) });
   return () => { unMap(); recorder.stop(); stop(); roll.destroy(); unKeys(); unMidi(); removeEventListener('keydown', stepKeys); holds.forEach((h) => h.release()); };
 }

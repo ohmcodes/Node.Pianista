@@ -81,4 +81,7 @@ export async function setSound(id, onStatus = () => {}) {
   try { return await loading; } finally { loading = null; }
 }
 
+/** Send a MIDI controller (0..1 mapped to 0..127) to every instrument channel of the SoundFont engine. false = no SoundFont engine active. */
+export function controlChange(cc, v01) { if (!engine || !synth.engine) return false; const val = Math.round(Math.min(1, Math.max(0, v01)) * 127); for (const [ch] of Object.values(CHANNELS)) engine.ws.controllerChange(ch, cc, val); return true; }
+
 export const currentSound = () => store.get().settings.soundBank || 'builtin';

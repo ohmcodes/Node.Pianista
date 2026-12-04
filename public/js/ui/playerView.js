@@ -6,7 +6,7 @@ import { Mic } from '../mic/mic.js';
 import { store } from './store.js';
 import { bindKeyboardPanel, bindMidi, keyboardPanelHtml } from '../audio/pckeys.js';
 import { api, auth } from '../api.js';
-import { midimap } from '../audio/midimap.js';
+import { midimap, cycleSelect, setRange01 } from '../audio/midimap.js';
 import { loadIndex, allItems, loadSheet, esc } from './library.js';
 
 
@@ -200,7 +200,9 @@ export async function renderPlayer(view, id, opts = {}) {
   loadComments();
 
   const onVol = (e) => { S.volume = e.detail; }; addEventListener('pianista:volume', onVol); // MIDI volume knob
-  const unMap = midimap.register({ playpause: () => $('go').click(), stop: () => { if (player.running) $('go').click(); }, restart: () => $('rs').click(), listen: () => $('listen').click() });
+  const unMap = midimap.register({ playpause: () => $('go').click(), stop: () => { if (player.running) $('go').click(); }, restart: () => $('rs').click(), listen: () => $('listen').click(),
+    loopA: () => $('la').click(), loopB: () => $('lb').click(), loopClear: () => $('lc').click(), speed: (v) => setRange01($('speed'), v), micToggle: () => $('mic').click(),
+    modeToggle: () => { if (!opts.game) cycleSelect($('mode')); }, handsNext: () => { if (!opts.game) cycleSelect($('hands')); }, fxNext: () => cycleSelect($('hitFx')), bgNext: () => cycleSelect($('bgStyle')) });
   let last = performance.now(), raf;
   const frame = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; player.update(dt); stage.draw(dt); hud(); raf = requestAnimationFrame(frame); };
   raf = requestAnimationFrame(frame);

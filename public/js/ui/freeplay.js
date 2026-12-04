@@ -7,7 +7,7 @@ import { Mic } from '../mic/mic.js';
 import { store } from './store.js';
 import { bindKeyboardPanel, bindMidi, keyboardPanelHtml } from '../audio/pckeys.js';
 import { sustain } from '../audio/sustain.js';
-import { midimap } from '../audio/midimap.js';
+import { midimap, cycleSelect, setRange01 } from '../audio/midimap.js';
 import { encodeMidi, download } from '../audio/export.js';
 import { blankLesson, finalizeLesson } from '../shared/lesson.js';
 import { esc } from './library.js';
@@ -28,6 +28,7 @@ export async function renderFreePlay(view) {
         <div class="fab"><button id="rec" title="Record what you play">●</button><button id="pedal" title="Sustain pedal: hold (or hold Space / your MIDI pedal)">🦶</button><button id="tp" title="Show / hide panel">☰</button><button id="fs" title="Full screen">⛶</button></div></div>
       <div class="panel">
         <div class="row"><button class="primary" id="recb">● Record</button><button id="pedb" title="Hold to sustain. Space on the PC keyboard and a MIDI sustain pedal work too.">🦶 Sustain (hold)</button></div>
+        <label title="Auto: notes ring a moment after you let go (Backslash key toggles). Hold / Toggle: use the pedal, Space or the foot button. Off: short notes.">Sustain mode <select id="susMode" class="kb-sus"><option value="hold">Pedal: hold</option><option value="auto">Auto sustain (no pedal)</option><option value="toggle">Pedal: toggle</option><option value="off">Off (short notes)</option></select></label>
         <div id="recbox" class="muted" style="font-size:13px"></div>
         <label>Keyboard <select id="fpSize">${Object.entries(KEYBOARD_SIZES).map(([n, [a, b]]) => `<option value="${n}">${n} keys (${NAMES[a % 12]}${Math.floor(a / 12) - 1}–${NAMES[b % 12]}${Math.floor(b / 12) - 1})</option>`).join('')}</select></label>
         <label title="Keys below this note use the left-hand colors, the rest the right-hand colors">Left / right split <select id="fpSplit">${SPLITS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
@@ -130,7 +131,9 @@ export async function renderFreePlay(view) {
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } sustain.set(true, 'touch'); });
     const up = () => sustain.set(false, 'touch'); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }
-  const unSus = sustain.subscribe((on) => { $('pedal').classList.toggle('on', on); $('pedb').classList.toggle('primary', on); });
+  const susSel = $('susMode'); susSel.value = sustain.mode;
+  susSel.onchange = () => { store.setSetting('sustainMode', susSel.value); sustain.setMode(susSel.value); document.querySelectorAll('.kb-sus').forEach((s) => { s.value = susSel.value; }); };
+  const unSus = sustain.subscribe((on) => { susSel.value = sustain.mode; $('pedal').classList.toggle('on', on); $('pedb').classList.toggle('primary', on); });
 
   // ---- microphone ----
   const refreshDevices = async () => { const devs = await Mic.devices(); $('dev').innerHTML = '<option value="">Default</option>' + devs.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Microphone')}</option>`).join(''); };
@@ -155,7 +158,7 @@ export async function renderFreePlay(view) {
   document.addEventListener('fullscreenchange', onFs);
 
   const onVol = (e) => { S.volume = e.detail; }; addEventListener('pianista:volume', onVol); // MIDI volume knob
-  const unMap = midimap.register({ record: () => $('recb').click(), stop: () => (rec ? recStop() : stopPlayback()), playpause: () => $('tplay')?.click(), playback: () => $('tplay')?.click() });
+  const unMap = midimap.register({ record: () => $('recb').click(), stop: () => (rec ? recStop() : stopPlayback()), playpause: () => $('tplay')?.click(), playback: () => $('tplay')?.click(), fxNext: () => cycleSelect($('hitFx')), bgNext: () => cycleSelect($('bgStyle')), sizeNext: () => cycleSelect($('fpSize')), micToggle: () => $('mic').click() });
   let last = performance.now(), raf;
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; stage.draw(dt);

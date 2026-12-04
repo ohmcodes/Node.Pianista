@@ -77,3 +77,14 @@ test('midi hotkeys: learn binds a pad, handler fires, bound note is consumed, CC
   midimap.handle([0xb0, 7, 127]); assert.equal(vol, 1);
   midimap.set('record', { t: 'c', n: 20 }); midimap.handle([0xb0, 20, 127]); midimap.handle([0xb0, 20, 127]); midimap.handle([0xb0, 20, 0]); midimap.handle([0xb0, 20, 127]); assert.equal(hits, 3);
 });
+
+test('midi hotkeys: endless encoders step once per tick, pot knobs step per several ticks, hold actions press and release', async () => {
+  globalThis.localStorage ??= { getItem: () => null, setItem() {} };
+  const { midimap } = await import('../public/js/audio/midimap.js');
+  const steps = []; const holds = []; midimap.register({ octave: (d) => steps.push(d), pedal: (v) => holds.push(v) });
+  midimap.set('octave', { t: 'c', n: 30 }); midimap.set('pedal', { t: 'n', n: 90 });
+  for (const v of [1, 1, 1, 127]) midimap.handle([0xb0, 30, v]); assert.deepEqual(steps, [1, 1, -1], 'endless encoder: once detected, 1 = up and 127 = down per tick');
+  steps.length = 0; midimap.set('octave', { t: 'c', n: 31 }); for (let v = 40; v <= 70; v++) midimap.handle([0xb0, 31, v]);
+  assert.ok(steps.length >= 1 && steps.length <= 3 && steps.every((d) => d === 1), 'absolute knob turned up: a few +1 steps');
+  midimap.handle([0x90, 90, 100]); midimap.handle([0x80, 90, 0]); assert.deepEqual(holds, [1, 0]);
+});

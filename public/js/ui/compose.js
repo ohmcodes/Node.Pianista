@@ -4,7 +4,7 @@ import { synth } from '../audio/shared.js';
 import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { renderProject, captureProject, encodeMp3, encodeWav, encodeMidi, download } from '../audio/export.js';
 import { Recorder } from '../audio/recorder.js';
-import { midimap } from '../audio/midimap.js';
+import { midimap, cycleSelect, setRange01 } from '../audio/midimap.js';
 import { finalizeLesson, blankLesson } from '../shared/lesson.js';
 import { store } from './store.js';
 import { RANGES } from '../editor/roll.js';
@@ -152,6 +152,8 @@ export async function renderCompose(view, id) {
     store.saveSheet(f); location.hash = `#/edit/${f.id}`;
   };
 
-  const unMap = midimap.register({ record: () => $('rec').click(), playpause: () => $('play').click(), stop: () => (recorder.active ? stopRec() : stop()) });
+  const unMap = midimap.register({ record: () => $('rec').click(), playpause: () => $('play').click(), stop: () => (recorder.active ? stopRec() : stop()),
+    trackPrev: () => stepTrack(-1), trackNext: () => stepTrack(1), loopA: () => roll.loopPoint('a'), loopB: () => roll.loopPoint('b'), loopClear: () => { roll.loopClear(); msg(''); }, zoom: (v) => setRange01($('zoom'), v), vzoom: (v) => setRange01($('vzoom'), v) });
+  function stepTrack(d) { const i = Math.max(0, p.tracks.findIndex((t) => t.id === active)), n = p.tracks[(i + d + p.tracks.length) % p.tracks.length]; active = n.id; roll.opts.hand = active; paintTracks(); msg('Track: ' + n.name); }
   return () => { unMap(); stop(); stopRec(); clearInterval(refresh); roll.destroy(); unKeys(); unMidi(); kHolds.forEach((h) => h.release()); };
 }

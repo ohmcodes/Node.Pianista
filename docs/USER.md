@@ -26,6 +26,8 @@ Use the **V-Zoom** slider, or hold **Alt** and turn the mouse wheel over the rol
 Drag across the strip at the top of the piano roll to mark a loop. Drag the blue (start) or orange (end) marker to fine-tune. Press Play to hear just that section on repeat. Click the strip once to clear the loop.
 
 ## MIDI hotkeys
+Open them from the **🎛 button in the header** (any screen) or **MIDI hotkeys…** in the Keys box. The dialog shows the last MIDI message your device sent, so you can see what each knob, pad or button is. Actions include Record / Play / Stop / Restart / Listen, **Loop set start / set end / clear**, previous / next track and **sound**, knobs for volume, speed and zoom, **Octave** and **Live transpose** (an up/down knob, an endless encoder or two buttons, shifting every note you play from your MIDI keyboard), a sustain pedal button, and Attack / Decay / Release / Cutoff / Resonance for SoundFont sounds. Attack and the other shaping knobs need a SoundFont sound (not the built-in piano). Your keyboard's own split / layer, bank and mixer buttons are not part of Pianista; bind any of their buttons to an action you like.
+
 In the **Keys** box press **MIDI hotkeys…**, click **Learn** next to an action (Record, Play/pause, Stop, Restart, Listen, Play back, Volume, Auto sustain) and press a key, pad, button or turn a knob on your MIDI device. Only actions that exist on the current screen do something. Clear removes a binding. Pads and buttons are best: a piano key you bind stops playing its note.
 
 ## MIDI volume

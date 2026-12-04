@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **MIDI hotkeys on every screen**: one global MIDI connection (hotkeys work on the Library, Game, Help… too) and a **🎛 header button** that opens the mapper anywhere; it shows the last MIDI message so you can see what each control sends. Bindings you make for a screen's actions are saved and work on that screen.
+- 37 bindable actions: transport (record, play/pause, stop, restart, listen, play back), **loop set L / set R / clear**, previous/next **track** and **sound (patch)**, knobs for **volume, speed, zoom, vertical zoom**, **octave** and **live transpose** (up/down knob, endless encoder or buttons; applies to every MIDI note), sustain pedal button, auto sustain, **attack / decay / release / filter cutoff / resonance** (SoundFont sounds, via standard MIDI controllers), and mode / hands / effect / background / keyboard size / mic toggles.
+- Fix: **sliders could not reach min / max** (the generic input style gave every range slider 10 px side padding and a border, so the ends were dead zones); sliders now use the full track and the accent color.
+- Free play: **Sustain mode** selector at the top of the panel (hold / auto / toggle / off), kept in sync with the Keys box and the Backslash hotkey.
 - Editor/Composer: **V-Zoom** slider and Alt + mouse wheel (or Ctrl+Shift + wheel) zoom the piano roll vertically (40-400%, remembered), independent of the horizontal Zoom and the Size setting.
 - Editor/Composer loop: drag across the scrub ruler to mark a loop range (blue start + orange end marker, shaded band); drag either marker to adjust; Play loops that section; a plain click on the ruler clears the loop and sets the start.
 - Black keys now show their note name too (C#, Re#…) on the keyboard, like the white keys.
