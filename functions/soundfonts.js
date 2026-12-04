@@ -72,3 +72,27 @@ export function startInstall(id) {
     .catch((e) => { j.state = 'error'; j.error = e.message; });
   return j;
 }
+
+/** Delete Git LFS stub files (and their manifest entries) so the picker never offers a broken bank. Returns the removed ids. */
+export function healStubs() {
+  const bad = [];
+  try {
+    for (const f of fs.readdirSync(SF_DIR)) {
+      if (!/\.sf[23]$/i.test(f)) continue; const fp = path.join(SF_DIR, f);
+      if (fs.statSync(fp).size < 100_000) { fs.rmSync(fp, { force: true }); bad.push(f.replace(/\.sf[23]$/i, '')); }
+    }
+    const m = readManifest(); const keep = m.banks.filter((b) => fs.existsSync(path.join(SF_DIR, b.file)));
+    if (keep.length !== m.banks.length) { m.banks = keep; fs.writeFileSync(path.join(SF_DIR, 'manifest.json'), JSON.stringify(m, null, 1)); }
+  } catch { /* no soundfonts dir yet */ }
+  return bad;
+}
+
+/** At startup: drop stubs, then (SOUNDFONT_AUTOINSTALL, default on) download the missing non-big catalog banks one by one in the background. */
+export async function healAndFill() {
+  const bad = healStubs(); if (bad.length) console.log(`[soundfonts] removed Git LFS stubs: ${bad.join(', ')}`);
+  if (process.env.SOUNDFONT_AUTOINSTALL === '0') return;
+  for (const b of catalog()) {
+    if (b.big || isInstalled(b.id)) continue;
+    try { console.log(`[soundfonts] ${await installBank(b.id)}`); } catch (e) { console.warn(`[soundfonts] ${b.id}: ${e.message}`); }
+  }
+}

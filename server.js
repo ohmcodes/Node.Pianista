@@ -2,11 +2,13 @@
 import 'dotenv/config';
 import https from 'node:https';
 import { createApp } from './libs/app.js';
+import { healAndFill } from './functions/soundfonts.js';
 import { devCert, lanIps } from './libs/https.js';
 
 const port = Number(process.env.PORT) || 3019;
 const app = createApp();
 app.listen(port, () => console.log(`Node.Pianista on http://localhost:${port}`));
+healAndFill().catch((e) => console.warn('[soundfonts]', e.message)); // replaces LFS stubs with real banks, no manual step
 
 // Dev/LAN HTTPS so tablets and phones can use the microphone (secure context). Off in production (the reverse proxy does TLS).
 if (process.env.HTTPS !== '0' && process.env.NODE_ENV !== 'production') {

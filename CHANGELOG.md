@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Server startup removes Git LFS stub SoundFonts and downloads the missing (non-big) banks itself (`SOUNDFONT_AUTOINSTALL=0` to disable), so a volume seeded without `git lfs pull` heals on restart.
 - Sustain: new **Auto sustain** mode for keyboards without a pedal (released keys ring ~1.5 s; a real MIDI pedal still adds to it) with the **Backslash** hotkey to switch it on/off on any screen. The stage pill / badge shows "AUTO SUSTAIN" while the mode is on.
 - Sustain: new **Auto sustain** mode for keyboards without a pedal (released keys ring ~1.5 s; a real MIDI pedal still adds to it) with the **Backslash** hotkey to switch it on/off on any screen. The stage pill / badge shows "AUTO SUSTAIN" while the mode is on.
 - SoundFont install is now open to any signed-in user (big banks too, since they download to the server, not via LFS); `SOUNDFONT_INSTALL=users|admin|off`. Profile page shows your user id (for ADMIN_USER_IDS).
