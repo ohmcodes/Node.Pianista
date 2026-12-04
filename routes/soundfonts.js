@@ -7,10 +7,10 @@ import { rateLimit } from '../libs/rateLimit.js';
 export const soundfontsRouter = Router();
 const who = (req) => userFromToken(/^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1]);
 
-// Who may make the server download a bank: SOUNDFONT_INSTALL=users (default: any signed-in user, big banks admin-only),
+// Who may make the server download a bank: SOUNDFONT_INSTALL=users (default: any signed-in user, big banks included),
 // admin (admins only) or off.
 const mode = () => String(process.env.SOUNDFONT_INSTALL || 'users').toLowerCase();
-const allowed = (user, bank) => !!user && mode() !== 'off' && (isAdmin(user) || (mode() === 'users' && !bank?.big));
+const allowed = (user, bank) => !!user && mode() !== 'off' && (isAdmin(user) || (mode() === 'users' && !!bank));
 
 // Public: what can be installed on this server and what already is.
 soundfontsRouter.get('/soundfonts/catalog', (req, res) => {
