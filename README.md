@@ -61,6 +61,13 @@ Docker: `docker compose up --build` (web on 3019 + daily sheet harvester).
 - Builds: itch.io HTML5 zip, Windows portable .exe (Electron), Android debug APK (Capacitor), all talking to pianista.ohmcodes.com
 - Help page, footer with GitHub + donation links
 - Daily incremental sheet harvester (separate worker, resumable, polite rate limit) with a **Mutopia Project** adapter: solo-piano MIDI -> lessons (auto hands split, auto difficulty), per-sheet license + source attribution, "New" badge and "Added today / this week" filter
+- **Free play** (#/free): just play with touch, PC keys, a MIDI keyboard or your own piano through the mic; keyboard sizes 88/76/64/61/49/37/25 (grows to fit MIDI notes), rising bars + hit effects, backgrounds, left/right split with separate white/black key colors, SoundFont picker, and a recorder (play back, download .mid, make a lesson)
+- **Sustain everywhere**: MIDI pedal (CC64) really sustains the sound; modes **hold / toggle / auto sustain (no pedal needed, Backslash hotkey) / off**; a "Sustain" indicator on the stage (also full screen) and a badge on other screens; Space and an on-screen pedal in Free play
+- **MIDI hotkeys** (MIDI learn): bind any key, pad, button or knob to Record, Play/pause, Stop, Restart, Listen, Play back, Volume or Auto sustain; the volume knob (CC7) controls the app volume by default
+- Play screen: strict chords (all keys together within 0.5 s) with an optional "Chord cheat (1 key)"; wrong keys never cost points; note names on black keys too
+- Create / Compose: **drag a loop range on the scrub ruler** (blue start, orange end markers, Play loops it) and **vertical zoom** (V-Zoom slider, Alt + wheel)
+- SoundFonts are cached on the device after the first download (no re-download when switching sounds)
+- Big-screen layout: work screens use the full width on ultrawide / 49" monitors (taller stage, wider and larger panel)
 <!-- features:end -->
 
 ## Status

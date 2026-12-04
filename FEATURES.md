@@ -1,6 +1,10 @@
 # Features
 
 ## Done
+- MIDI hotkeys (MIDI learn) for Record / Play / Stop / Restart / Listen / Play back / Volume / Auto sustain; CC7 = app volume
+- Sustain modes hold / toggle / auto (Backslash hotkey) / off; chord cheat is optional, chords strict by default; note names on black keys
+- Loop range on the Create/Compose scrub ruler; vertical zoom (V-Zoom, Alt+wheel)
+- SoundFonts cached on the device; big-screen (ultrawide) layout for work screens
 - Free play screen: any keyboard size (88-25), touch / PC keys / MIDI / mic input, rising bars + effects, backgrounds, left/right + black-key colors, SoundFonts, recorder (MIDI / lesson), sustain pedal.
 - Sustain pedal indicator on every screen; MIDI CC64 sustains the sound.
 - Player chord shortcut: one key completes a chord; wrong keys are free.
