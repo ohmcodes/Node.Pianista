@@ -1,5 +1,5 @@
 import { Player } from '../engine/player.js';
-import { Stage, GRADE_COLORS } from '../engine/stage.js';
+import { Stage, GRADE_COLORS, HIT_FX, BACKGROUNDS, optionsHtml } from '../engine/stage.js';
 import { synth } from '../audio/shared.js';
 import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { Mic } from '../mic/mic.js';
@@ -14,7 +14,7 @@ export async function renderPlayer(view, id, opts = {}) {
   const meta = (await allItems()).find((s) => s.id === id);
   if (!meta) { view.innerHTML = '<p>Sheet not found. <a href="#/">Back to library</a></p>'; return null; }
   const sheet = await loadSheet(meta);
-  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', fingers: 'off', speed: 1, backing: true, muteKeys: false, vfx: true, hitFx: 'mix', backingMode: 'other', bgStyle: 'aurora', volume: 0.8, sens: 0.5, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', ...store.get().settings };
+  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', fingers: 'off', speed: 1, backing: true, muteKeys: false, vfx: true, hitFx: 'mix', backingMode: 'other', bgStyle: 'aurora', volume: 0.8, sens: 0.5, chordAssist: true, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', ...store.get().settings };
   let runToken = null; const newRun = () => { runToken = null; if (opts.game && auth.user) api('/scores/start', { method: 'POST', body: { sheetId: sheet.id } }).then((r) => { runToken = r.token; }).catch(() => {}); }; // server timing proof for challenge scores
   let metronome = false; // set by apply()
   if (S.bg === false) S.bgStyle = 'off'; // migrate the old on/off checkbox
@@ -35,6 +35,7 @@ export async function renderPlayer(view, id, opts = {}) {
         <div class="row" title="Repeat a hard part: press A at the start, B at the end"><button id="la" type="button">Loop A</button><button id="lb" type="button">Loop B</button><button id="lc" type="button">Clear</button><small class="muted" id="lt"></small></div>
         <label>Mode <select id="mode"><option value="wait">Wait for me</option><option value="follow">Play along</option></select></label>
         <label>Hands <select id="hands"><option value="B">Both</option><option value="R">Right (voice)</option><option value="L">Left (chords)</option></select></label>
+        <label title="When a chord needs 2+ keys at once, pressing just one of them counts for the whole chord (the rest sound by themselves). Wrong keys never cost points.">Chord shortcut <input id="chordAssist" type="checkbox"></label>
         <label>Check <select id="check"><option value="pitch">Pitch</option><option value="rhythm">Rhythm only</option></select></label>
         <label>Fingers <select id="fingers"><option value="off">Off</option><option value="on">Show 1–5</option></select></label>
         <label>Notes <select id="labels"><option value="letters">Letters</option><option value="solfege">Do Re Mi</option><option value="off">Off</option></select></label>
@@ -46,8 +47,8 @@ export async function renderPlayer(view, id, opts = {}) {
         <small class="muted" id="backhint" style="margin-top:-6px"></small>
         <label title="Silences everything the app plays (keys, backing, metronome) so you only hear your own piano. Listen still plays.">Hear only my piano <input id="muteKeys" type="checkbox"></label>
         <label>Hit effects <input id="vfx" type="checkbox"></label>
-        <label>Effect style <select id="hitFx"><option value="mix">Mix (surprise me)</option><option value="sparks">Sparks</option><option value="ripples">Ripples</option><option value="fireworks">Fireworks</option><option value="beam">Light beam</option><option value="confetti">Confetti</option><option value="shockwave">Shockwave</option><option value="stars">Stars</option><option value="embers">Rising embers + neon line</option><option value="off">None</option></select></label>
-        <label>Background <select id="bgStyle"><option value="aurora">Aurora + stars</option><option value="ember">Neon embers (dark)</option><option value="warp">Warp speed</option><option value="synthwave">Synthwave grid</option><option value="waves">Waves</option><option value="fireflies">Fireflies</option><option value="notes">Floating notes</option><option value="equalizer">Equalizer</option><option value="mix">Everything</option><option value="off">Off</option></select></label>
+        <label>Effect style <select id="hitFx">${optionsHtml(HIT_FX)}</select></label>
+        <label>Background <select id="bgStyle">${optionsHtml(BACKGROUNDS)}</select></label>
         <label>Right hand <span class="row" style="gap:4px;flex-wrap:nowrap"><input id="cR" type="color" title="White keys"><input id="cRB" type="color" title="Black keys"></span></label>
         <label>Left hand <span class="row" style="gap:4px;flex-wrap:nowrap"><input id="cL" type="color" title="White keys"><input id="cLB" type="color" title="Black keys"></span></label>
         <small class="muted" style="margin-top:-6px">First swatch = white keys, second = black keys.</small>
@@ -89,7 +90,7 @@ export async function renderPlayer(view, id, opts = {}) {
 
   const apply = () => {
     if (S.backing === false && !store.get().settings.backingMode) S.backingMode = 'off'; // migrate the old checkbox
-    player.applySettings({ mode: S.mode, hands: S.hands, check: S.check, speed: S.speed, backing: S.backingMode === 'other' || S.backingMode === 'both' });
+    player.applySettings({ mode: S.mode, hands: S.hands, check: S.check, speed: S.speed, chordAssist: S.chordAssist && !opts.game, backing: S.backingMode === 'other' || S.backingMode === 'both' });
     metronome = S.backingMode === 'metronome' || S.backingMode === 'both';
     $('backhint').textContent = S.hands === 'B' && (S.backingMode === 'other' || S.backingMode === 'both') ? 'Hands = Both: you play everything, so there is no other hand. Pick Right or Left hand to hear the rest.' : '';
     synth.setMuted(S.muteKeys && !player.demo);
@@ -105,8 +106,8 @@ export async function renderPlayer(view, id, opts = {}) {
     el.oninput = el.onchange = () => { S[key] = type === 'checked' ? el.checked : (el.type === 'range' ? +el.value : el.value); store.setSetting(key, S[key]); apply(); };
   };
   bind('mode', 'mode'); bind('hands', 'hands'); bind('check', 'check'); bind('labels', 'labels'); bind('fingers', 'fingers'); bind('speed', 'speed');
-  bind('backingMode', 'backingMode'); bind('hitFx', 'hitFx'); bind('muteKeys', 'muteKeys', 'checked'); bind('vfx', 'vfx', 'checked'); bind('bgStyle', 'bgStyle'); bind('volume', 'volume'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('cRB', 'colorRB'); bind('cLB', 'colorLB'); bind('sens', 'sens');
-  if (opts.game) ['mode', 'hands', 'check'].forEach((k) => { $(k).disabled = true; });
+  bind('backingMode', 'backingMode'); bind('hitFx', 'hitFx'); bind('muteKeys', 'muteKeys', 'checked'); bind('chordAssist', 'chordAssist', 'checked'); bind('vfx', 'vfx', 'checked'); bind('bgStyle', 'bgStyle'); bind('volume', 'volume'); bind('cR', 'colorR'); bind('cL', 'colorL'); bind('cRB', 'colorRB'); bind('cLB', 'colorLB'); bind('sens', 'sens');
+  if (opts.game) ['mode', 'hands', 'check', 'chordAssist'].forEach((k) => { $(k).disabled = true; });
   apply();
   mic.setRange(stage.lo, stage.hi);
 

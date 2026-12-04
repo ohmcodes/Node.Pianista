@@ -9,6 +9,8 @@ import { renderCompose } from './ui/compose.js';
 import { renderGame } from './ui/game.js';
 import { renderImport } from './ui/import.js';
 import { renderProfile } from './ui/profile.js';
+import { renderFreePlay } from './ui/freeplay.js';
+import { sustain } from './audio/sustain.js';
 import { initWakeLock } from './ui/wake.js';
 initWakeLock();
 
@@ -45,6 +47,10 @@ document.addEventListener('click', closeAcc);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAcc(); });
 paintAccent();
 
+// sustain pedal badge: visible on every screen without a canvas (the stage draws its own so it also shows in full screen)
+const susBadge = Object.assign(document.createElement('div'), { id: 'sustainBadge', className: 'sustainbadge', hidden: true, role: 'status', textContent: '🦶 Sustain' });
+document.body.append(susBadge); sustain.subscribe((on) => { susBadge.hidden = !on; });
+
 // footer
 document.getElementById('footer').innerHTML =
   `<div>${Object.entries(SITE.donate).map(([k, u]) => `<a href="${u}" target="_blank" rel="noopener">♥ ${k}</a>`).join('')}</div>` +
@@ -59,9 +65,11 @@ async function route() {
   cleanup?.(); cleanup = null;
   const [, r, arg] = location.hash.split('/');
   document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === (r || '')));
+  document.body.dataset.stage = r === 'play' || r === 'free' || (r === 'game' && arg) ? '1' : '';
   if (r === 'play') cleanup = await renderPlayer(view, decodeURIComponent(arg || ''));
   else if (r === 'edit') cleanup = await renderEditor(view, decodeURIComponent(arg || ''));
   else if (r === 'game') cleanup = arg ? await renderPlayer(view, decodeURIComponent(arg), { game: true }) : await renderGame(view);
+  else if (r === 'free') cleanup = await renderFreePlay(view);
   else if (r === 'import') cleanup = await renderImport(view);
   else if (r === 'compose') cleanup = await renderCompose(view, decodeURIComponent(arg || ''));
   else if (r === 'profile') cleanup = await renderProfile(view);

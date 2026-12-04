@@ -4,6 +4,7 @@
 //   "piano" : two rows with black keys  Z S X D C V G B H N J M , L . ; /  and  Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P
 // [ and ] shift every row one octave down / up; the current octave is announced on screen.
 import { store } from '../ui/store.js';
+import { sustain } from './sustain.js';
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 const ROWS = [['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM'], ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ'], ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU']];
@@ -24,12 +25,13 @@ export function toast(text) {
 }
 
 /** @returns unbind(). cb: {onDown(midi), onUp(midi), onOctave?(base)}. layout: 'rows' | 'piano' | () => layout */
-export function bindComputerKeyboard(cb, { base = 48, layout = getLayout } = {}) {
+export function bindComputerKeyboard(cb, { base = 48, layout = getLayout, pedal = false } = {}) {
   let oct = base; const down = new Map(); // physical key -> midi it started (survives octave / shift changes)
   const lay = () => (typeof layout === 'function' ? layout() : layout);
   const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
   const kd = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || typing()) return;
+    if (pedal && e.code === 'Space') { e.preventDefault(); sustain.set(true, 'kbd'); return; } // Space = sustain pedal (free play)
     if (e.code === 'BracketRight' || e.code === 'BracketLeft') {
       oct = Math.max(12, Math.min(84, oct + (e.code === 'BracketRight' ? 12 : -12))); cb.onOctave?.(oct); toast(`Octave ${e.code === 'BracketRight' ? '▲' : '▼'}  ${describe(oct, lay())}`); e.preventDefault(); return;
     }
@@ -38,8 +40,8 @@ export function bindComputerKeyboard(cb, { base = 48, layout = getLayout } = {})
     const m = oct + off + (lay() === 'rows' && e.shiftKey ? 1 : 0); if (m < 21 || m > 108) return;
     down.set(e.code, m); e.preventDefault(); cb.onDown(m);
   };
-  const ku = (e) => { const m = down.get(e.code); if (m === undefined) return; down.delete(e.code); cb.onUp(m); };
-  const blur = () => { for (const m of down.values()) cb.onUp(m); down.clear(); };
+  const ku = (e) => { if (pedal && e.code === 'Space') { e.preventDefault(); sustain.set(false, 'kbd'); return; } const m = down.get(e.code); if (m === undefined) return; down.delete(e.code); cb.onUp(m); };
+  const blur = () => { for (const m of down.values()) cb.onUp(m); down.clear(); sustain.set(false, 'kbd'); };
   addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', blur);
   return Object.assign(() => { blur(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', blur); }, { octave: () => oct });
 }
@@ -48,10 +50,10 @@ export function bindComputerKeyboard(cb, { base = 48, layout = getLayout } = {})
 export const keyboardPanelHtml = () => `<div class="kbpanel"><label>PC keys <select class="kb-layout"><option value="rows">3 rows: low / mid / high</option><option value="piano">2 rows with black keys</option></select></label>
   <small class="muted kb-oct"></small><small class="muted">[ ] = octave down / up</small><small class="muted kb-midi"></small></div>`;
 
-export function bindKeyboardPanel(root, cb, { base = 48 } = {}) {
+export function bindKeyboardPanel(root, cb, { base = 48, pedal = false } = {}) {
   const sel = root.querySelector('.kb-layout'), oct = root.querySelector('.kb-oct'); sel.value = getLayout();
   let unbind; const paint = () => { oct.textContent = describe(unbind?.octave?.() ?? base, sel.value); };
-  unbind = bindComputerKeyboard({ ...cb, onOctave: (o) => { cb.onOctave?.(o); paint(); } }, { base, layout: () => sel.value });
+  unbind = bindComputerKeyboard({ ...cb, onOctave: (o) => { cb.onOctave?.(o); paint(); } }, { base, layout: () => sel.value, pedal });
   sel.onchange = () => { store.setSetting('kbLayout', sel.value); paint(); toast(describe(unbind.octave(), sel.value)); }; paint();
   return unbind;
 }
@@ -59,8 +61,8 @@ export function bindKeyboardPanel(root, cb, { base = 48 } = {}) {
 /** Web MIDI input (USB / Bluetooth keyboards; Chrome, Edge, Android). Hot-plug aware. @returns unbind(). */
 export function bindMidi(cb, onStatus = () => {}) {
   let access = null, dead = false;
-  const hook = () => { const names = []; access?.inputs.forEach((i) => { names.push(i.name); i.onmidimessage = (e) => { const [s, d1, d2] = e.data; const k = s & 0xf0; if (k === 0x90 && d2 > 0) cb.onDown(d1, d2 / 127); else if (k === 0x80 || (k === 0x90 && d2 === 0)) cb.onUp(d1); }; }); onStatus(names); };
+  const hook = () => { const names = []; access?.inputs.forEach((i) => { names.push(i.name); i.onmidimessage = (e) => { const [s, d1, d2] = e.data; const k = s & 0xf0; if (k === 0xb0 && d1 === 64) sustain.set(d2 >= 64, 'midi'); else if (k === 0x90 && d2 > 0) cb.onDown(d1, d2 / 127); else if (k === 0x80 || (k === 0x90 && d2 === 0)) cb.onUp(d1); }; }); onStatus(names); };
   if (navigator.requestMIDIAccess) navigator.requestMIDIAccess().then((a) => { if (dead) return; access = a; a.onstatechange = hook; hook(); }).catch(() => onStatus([]));
   else onStatus(null);
-  return () => { dead = true; access?.inputs.forEach((i) => { i.onmidimessage = null; }); if (access) access.onstatechange = null; };
+  return () => { dead = true; sustain.set(false, 'midi'); access?.inputs.forEach((i) => { i.onmidimessage = null; }); if (access) access.onstatechange = null; };
 }

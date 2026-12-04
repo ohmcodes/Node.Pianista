@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Free play** screen (`#/free`, nav "Free play"): just play with touch, PC keys, a MIDI keyboard or your own piano through the mic. Keyboard sizes 88/76/64/61/49/37/25, rising bars + hit effects on every key, backgrounds, left/right split with separate white/black key colors, SoundFont picker, volume, and a Record button (play back, download .mid, or make a lesson in the editor).
+- **Sustain indicator everywhere**: MIDI sustain pedal (CC64) is now honored by the sound engine (keys keep ringing) and shown as a "Sustain" pill on the stage (player, game, free play, also in full screen) and as a badge on the editor/composer. Free play also has Space and an on-screen hold-pedal.
+- Player: **Chord shortcut** (panel checkbox, on by default, off in challenges): in Wait and Play-along modes, pressing just one key of a multi-key chord counts for the whole chord and the other notes sound by themselves. Wrong keys never cost score, combo or accuracy (now covered by tests).
 - Live-site SoundFont installer: Sound picker > "Get more sounds" lists catalog banks not yet on the server; the admin (ADMIN_USER_IDS) clicks Install and the server downloads, unpacks and registers the bank in its soundfonts volume (no git/LFS needed). `GET /api/soundfonts/catalog`, `POST /api/soundfonts/install/:id`; `functions/soundfonts.js` is shared with `npm run soundfonts`. Dockerfile now installs `libarchive-tools` (bsdtar) for .7z/.xz archives.
 - Editor/Composer: scrub ruler along the top of the piano roll. Click or drag it to set the play-start marker; dragging during playback jumps there.
 - 8 more CC0 SoundFonts (FM e-piano, honky-tonk piano, church/drawbar/rock organ, classical guitar, concert harp, tubular bells; ~150 MB, FreePats). Add more by appending to `scripts/soundfonts.config.json` and running `npm run soundfonts`, or let users upload their own .sf2 in the sound picker.

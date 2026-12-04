@@ -166,3 +166,8 @@ img, video { max-width: 100%; height: auto; }
 @media (max-width: 860px) { .player, .comp { grid-template-columns: minmax(0, 1fr); } }
 .soundpick, .soundpick .row, .soundpick small { min-width: 0; overflow-wrap: anywhere; }
 .soundpick .row { flex-wrap: wrap; }
+
+/* sustain pedal badge (non-stage screens; stage screens draw it on the canvas) */
+.sustainbadge { position: fixed; left: 14px; bottom: 14px; z-index: 90; padding: 6px 14px; border-radius: 99px; background: var(--bg); color: #fbbf24; border: 1.5px solid #fbbf24; font-weight: 800; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.4); pointer-events: none; }
+.sustainbadge[hidden], body[data-stage="1"] .sustainbadge { display: none; }
+.fab button.on { background: color-mix(in srgb, var(--accent) 45%, var(--bg)); }

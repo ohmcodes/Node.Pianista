@@ -1,3 +1,4 @@
+import { sustain } from './sustain.js';
 /** Built-in instruments (WebAudio, no samples). SoundFont engines plug in via setEngine(). Works on a live or Offline context. */
 export const INSTRUMENTS = { piano: 'Acoustic piano', epiano: 'Electric piano', organ: 'Organ', strings: 'Strings', bass: 'Bass', lead: 'Synth lead', pluck: 'Pluck / harp' };
 
@@ -97,6 +98,15 @@ export class Synth {
 
 /** Sustained note for touch/MIDI input: sounds until release() (piano still decays naturally). */
 Synth.prototype.hold = function hold(midi, vel = 0.85, instrument = 'piano') {
+  const h = this.holdRaw(midi, vel, instrument); if (this.offline) return h;
+  // sustain pedal: a released key keeps ringing until the pedal comes up
+  let done = false;
+  const release = () => { if (done) return; if (sustain.on) { pendingReleases.add(release); return; } done = true; pendingReleases.delete(release); h.release(); };
+  return { release };
+};
+const pendingReleases = new Set();
+sustain.subscribe((on) => { if (!on) for (const r of [...pendingReleases]) r(); });
+Synth.prototype.holdRaw = function holdRaw(midi, vel = 0.85, instrument = 'piano') {
   this.init(); if (!this.offline && this.ctx.state !== 'running') this.ctx.resume();
   if (this.engine?.hold) return this.engine.hold(midi, vel, instrument);
   const g = this.ctx.createGain(); g.connect(this.out || this.master);

@@ -61,6 +61,15 @@ All Open Hymnal tunes are 4-part, so the generic classifier called them all inte
 ## Notes strip pages instead of continuous scroll
 The overlay (engine/strip.js) pages two bars at a time with a sweeping playhead rather than scrolling notes under a fixed line: the staff stays still so you can read ahead, and it costs no per-frame layout. Pitches use one diatonic scale (C4 = 35) shared by both staves, sharps drawn as accidentals on the natural below. It is hidden when the stage is too short.
 
+## Chord shortcut is a setting, wrong keys are free
+Beginners stall on 2-4 key chords, so one correct key of a chord grades the whole chord and the engine plays the rest (the chord still sounds complete). It only accepts keys that belong to the chord (a wrong key never completes it) and is off in challenges so leaderboards stay strict. Wrong keys were already only counted, never subtracted; a test now pins that so it stays true.
+
+## Free play reuses the Stage through a stub player
+Rather than fork the 340-line canvas renderer, free play hands Stage a minimal Player-shaped object. Anything the renderer gains (effects, backgrounds, colors) shows up in free play for free. Mic notes never trigger app sound by default to avoid a mic-speaker feedback loop.
+
+## Sustain is global state with per-source flags
+MIDI pedal, Space and the on-screen pedal can overlap, so each is its own flag and the pedal is "on" while any is set. The sound layer wraps `Synth.hold` (works for built-in and SoundFont engines) instead of sending CC64 to the engine.
+
 ## Transcriber cleanup is per frame, and tuned by plausibility
 FFT leakage and piano overtones (2nd-6th partial) make a naive detector report 7+ simultaneous notes where a pianist plays 2-5. `cleanFrame` (shared/transcribe.js) removes a note that sits on a harmonic of a clearly louder lower note, keeps only the stronger of two adjacent semitones, and caps polyphony at 8. Defaults (`ghostDb` 6, `adjDb` 3, `maxPoly` 8) were tuned on one clip by polyphony and the visual piano-roll, NOT against ground truth: pixel-reading the lit keys of a video fails because visualizers zoom/pan the keyboard. A real benchmark needs a MIDI + matching audio pair.
 

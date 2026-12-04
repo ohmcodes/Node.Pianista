@@ -62,6 +62,8 @@ Env for packaging: `JAVA_HOME=C:\Java\jdk-17.0.21+9`, `ANDROID_HOME=C:\Users\ohm
 ## 5. Status (what exists, all pushed to main)
 Phases 0–9 done: player (wait/follow/listen/loop/metronome/backing modes), mic detection, PC keyboard (3-row + classic), Web MIDI, multi-touch; library with ~768 sheets (15 starter, ~450 Mutopia piano, ~320 Open Hymnal hymns/carols: 61 holiday, 252 worship, 6 easter) with chips + filters + ratings; accounts (guest/Google/itch, Bearer tokens) + synced progress + comments + community publishing; editor (piano roll, lyrics, step input, record via mic or keyboard, print/PDF); composer (multi-track, 7 instruments, record, export MP3/WAV/MIDI, make lesson); import (MIDI, MusicXML, audio/video beta transcriber, record-to-lesson); game (daily challenge, leaderboards); SoundFont picker (YDP grand, Kawai upright, GeneralUser GS, user .sf2); PWA; builds for itch zip / Electron portable exe / Android debug APK; media automation. See FEATURES.md and CHANGELOG.md (latest 0.13.0).
 
+**Added 2026-12-04:** Free play screen (`ui/freeplay.js`, `#/free`), global sustain (`audio/sustain.js`, MIDI CC64, Space in free play, stage pill + DOM badge), player chord shortcut (`Player.chordAssist`). Browser-checked with synthetic key calls only (no real MIDI pedal / mic). Tests: `test/play.test.js`.
+
 **Added 2026-12-03 (unreleased, see CHANGELOG "Unreleased"):** notes strip overlay (♫ on the stage; `public/js/engine/strip.js`, pushed), neon embers hit effect + dark background (`stage.js` `fxEmbers`, `drawNeonLine`, bg `ember`), transcriber `cleanFrame` (`shared/transcribe.js`). Previews were rendered with Playwright + Edge against a second server on another port (`PORT=3055 node server.js`); in-app browser pane could not reach localhost.
 
 Verified in a browser/automation: the player flow, wait/follow judging, hands switching live, multi-touch, editor/compose interactions, MP3/WAV/MIDI export, SoundFont playback (3 banks), transcriber on synthetic audio, Electron app launches and renders, APK builds and has mic permissions, 21 tests.
@@ -115,6 +117,7 @@ Verified in a browser/automation: the player flow, wait/follow judging, hands sw
 4. For UI verification use the in-app browser against http://localhost:3019 (hard-reload after edits).
 
 ## 9. Change log of this doc
+- 2026-12-04: free play, sustain indicator, chord shortcut.
 - 2026-12-03: neon embers effect/background and transcriber `cleanFrame` (tuned on one clip, no ground truth; see GUIDELINES). Backlog: ML transcriber (Basic Pitch), a MIDI+audio benchmark.
 - 2026-12-03: notes strip overlay (♫ toggle, engine/strip.js). Not visually verified in a browser yet (pane could not reach localhost); check layout vs HUD/fab on small screens.
 - 2026-12-01: 0.17.0 backlog sweep (mxl, engraver, moderation/profile, anti-cheat timing, hymn levels, Play release build). NOT done: voice separation/ML transcriber (needs models), new harvest sources (licence checks), Windows code signing (cert), OAuth in embeds (design), real-device checks.

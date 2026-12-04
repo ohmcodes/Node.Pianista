@@ -6,7 +6,7 @@ export const GRADES = { perfect: 100, good: 60, bad: 20 };
 export class Player {
   constructor(synth) {
     this.synth = synth;
-    this.settings = { speed: 1, mode: 'wait', hands: 'B', backing: true, check: 'pitch', lookahead: 4 };
+    this.settings = { speed: 1, mode: 'wait', hands: 'B', backing: true, check: 'pitch', lookahead: 4, chordAssist: true }; // chordAssist: pressing ONE key of a chord counts for the whole chord
     this.sheet = null; this.events = []; this.loop = null; this.demo = false; // loop = {a,b} in beats; demo = whole sheet plays itself, no judging
     this.onGrade = () => {}; this.onFinish = () => {}; this.onKey = () => {}; this.onBeat = () => {}; this.lastBeat = -99;
     this.reset();
@@ -122,8 +122,10 @@ export class Player {
       const dt = Math.abs(this.pos - e.t) / this.bps;
       if (dt < bestDt) { best = e; bestDt = dt; }
     }
-    if (best && bestDt <= 0.4) this.grade(best, bestDt <= 0.1 ? 'perfect' : bestDt <= 0.22 ? 'good' : 'bad');
-    else if (midi != null) this.stats.wrong++;
+    if (best && bestDt <= 0.4) {
+      const g = bestDt <= 0.1 ? 'perfect' : bestDt <= 0.22 ? 'good' : 'bad'; this.grade(best, g);
+      if (this.settings.chordAssist) this.completeChord(best, g);
+    } else if (midi != null) this.stats.wrong++; // wrong keys are only counted: they never lower score, combo or accuracy
   }
 
   /** Notes the lesson wants right now (wait: the current group; follow: inside the timing window). The mic lowers its bar for these. */
@@ -141,11 +143,24 @@ export class Player {
     const rhythm = this.settings.check === 'rhythm';
     const heardN = group.filter((e) => (this.heard.get(e.midi) ?? 0) >= since).length;
     // big chords on a real piano: one quiet/masked key is forgiven once the player has clearly tried for 1.5 s
-    const ok = rhythm ? this.lastAny >= since : heardN === group.length || (group.length >= 4 && heardN >= group.length - 1 && performance.now() - this.waitStart > 1500);
+    const assist = this.settings.chordAssist && group.length > 1 && heardN >= 1; // chord shortcut: one key of the chord is enough
+    const ok = rhythm ? this.lastAny >= since : assist || heardN === group.length || (group.length >= 4 && heardN >= group.length - 1 && performance.now() - this.waitStart > 1500);
     if (!ok) return;
     const lat = performance.now() - this.waitStart;
     const g = lat < 1500 ? 'perfect' : lat < 4000 ? 'good' : 'bad';
-    for (const e of group) this.grade(e, g);
+    for (const e of group) { this.grade(e, g); if (!this.heard.has(e.midi) || this.heard.get(e.midi) < since) this.sound(e); }
     this.waiting = false;
   }
+
+  /** Chord shortcut: the first key of a chord was played, so grade the other required keys of that chord the same and sound them. */
+  completeChord(first, g) {
+    if (this.demo) return;
+    for (const e of this.events) {
+      if (e === first || !e.req || e.state !== 'pending' || Math.abs(e.t - first.t) >= 0.02) continue;
+      this.grade(e, g); this.sound(e);
+    }
+  }
+
+  /** Play a chord note the player skipped, so the chord still sounds complete. */
+  sound(e) { this.synth?.noteOn(e.midi, 0.7, e.d / this.bps); this.onKey(e.midi, 'auto'); }
 }

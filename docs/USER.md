@@ -11,6 +11,15 @@ See the in-app **Help** page for the always-current version. Quick tour:
 7. **Game**: daily challenge and leaderboards.
 8. **Sound**: choose a SoundFont (grand piano, upright, organs, e-piano, guitar, harp, bells, 128 instruments) or add your own `.sf2`.
 
+## Free play
+Open **Free play** in the menu. Play with the on-screen keys (multi-touch), your PC keyboard (Z/A/Q rows, `[` `]` change octave), a MIDI keyboard, or enable the microphone to see what you play on a real piano. Pick the **keyboard size** (88, 76, 64, 61, 49, 37, 25), the **left/right split** and the four key colors, the **effect**, **background** and **sound**. **● Record** starts with your first note; stop to play it back, download a .mid, or **Make lesson** to open it in the editor. The microphone shows notes but never plays them (it would feed back).
+
+## Sustain pedal
+A MIDI sustain pedal keeps notes ringing and a yellow **Sustain** badge shows while it is down (everywhere). In Free play you can also hold **Space** or the 🦶 button.
+
+## Chord shortcut (Play screen)
+When a chord needs 2+ keys, press just one of them and the whole chord counts; the other notes sound by themselves. Untick **Chord shortcut** in the panel for strict chords. Wrong keys never take points away. Challenges always use strict rules.
+
 ## Finger numbers
 In the player panel set **Fingers -> Show 1-5**. Each falling note and the key to press show 1 (thumb) to 5 (little finger). The numbers are suggestions computed by the app.
 

@@ -1,6 +1,9 @@
 # Features
 
 ## Done
+- Free play screen: any keyboard size (88-25), touch / PC keys / MIDI / mic input, rising bars + effects, backgrounds, left/right + black-key colors, SoundFonts, recorder (MIDI / lesson), sustain pedal.
+- Sustain pedal indicator on every screen; MIDI CC64 sustains the sound.
+- Player chord shortcut: one key completes a chord; wrong keys are free.
 - Falling-notes player with on-screen keyboard (tap keys to play)
 - Wait-for-me and Play-along modes; Perfect / Good / Bad / Missed judging, combo, score, 1-5 star result
 - Microphone note detection (chords supported), device picker (PC / tablet / USB-C), sensitivity, rhythm-only check

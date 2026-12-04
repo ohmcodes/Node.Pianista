@@ -1,14 +1,19 @@
 /** Canvas renderer: falling notes, keyboard, hit VFX. Pure view of Player state. */
 import { drawStrip } from './strip.js';
+import { sustain } from '../audio/sustain.js';
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const SOLFEGE = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Ti'];
 const isBlack = (m) => [1, 3, 6, 8, 10].includes(m % 12);
+export const HIT_FX = [['mix', 'Mix (surprise me)'], ['sparks', 'Sparks'], ['ripples', 'Ripples'], ['fireworks', 'Fireworks'], ['beam', 'Light beam'], ['confetti', 'Confetti'], ['shockwave', 'Shockwave'], ['stars', 'Stars'], ['embers', 'Rising embers + neon line'], ['off', 'None']];
+export const BACKGROUNDS = [['aurora', 'Aurora + stars'], ['ember', 'Neon embers (dark)'], ['warp', 'Warp speed'], ['synthwave', 'Synthwave grid'], ['waves', 'Waves'], ['fireflies', 'Fireflies'], ['notes', 'Floating notes'], ['equalizer', 'Equalizer'], ['mix', 'Everything'], ['off', 'Off']];
+export const optionsHtml = (list) => list.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
 export const GRADE_COLORS = { perfect: '#22d3ee', good: '#4ade80', bad: '#fbbf24', missed: '#f87171' };
 
 export class Stage {
   constructor(canvas, player) {
     this.c = canvas; this.g = canvas.getContext('2d'); this.p = player;
     this.opts = { labels: 'letters', colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', vfx: true, bg: true, bgStyle: 'aurora', hitFx: 'mix', fingers: false };
+    this.live = []; this.split = null; // live = free-play bars rising from pressed keys; split = MIDI note below which keys use the left-hand colors
     this.pressed = new Map(); this.held = new Map(); this.fx = []; this.parts = []; this.pops = [];
     this.lo = 48; this.hi = 83;
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
@@ -176,6 +181,11 @@ export class Stage {
 
   label(m) { return this.opts.labels === 'solfege' ? SOLFEGE[m % 12] : NAMES[m % 12]; }
   /** Hand color; black keys get their own per-hand color so left/right are distinguishable on sharps/flats. */
+  /** Free play: keys below `split` count as the left hand. */
+  handOf(m) { return this.split != null && m < this.split ? 'L' : 'R'; }
+  /** Free play: a bar starts growing upward from the key and keeps rising after release. */
+  liveOn(m, hand = this.handOf(m)) { this.liveOff(m); this.live.push({ m, hand, t0: performance.now(), t1: null }); if (this.live.length > 400) this.live.splice(0, 100); }
+  liveOff(m) { const now = performance.now(); for (const b of this.live) if (b.m === m && b.t1 == null) b.t1 = now; }
   color(hand, m) { const black = m != null && isBlack(m); return hand === 'L' ? (black ? this.opts.colorLB : this.opts.colorL) : (black ? this.opts.colorRB : this.opts.colorR); }
 
   down(m) { this.held.set(m, (this.held.get(m) || 0) + 1); this.onPress(m); }
@@ -285,6 +295,18 @@ export class Stage {
       if (e.lyric && top > 14) { g.fillStyle = css.getPropertyValue('--text').trim() || '#fff'; g.font = '600 13px system-ui'; g.textAlign = 'center'; g.fillText(e.lyric, x + w / 2, top - 5); }
       g.globalAlpha = 1;
     }
+    // live bars (free play)
+    if (this.live.length) {
+      const nowMs = performance.now(), v = this.hitY / 2.6; // px per second
+      this.live = this.live.filter((b) => b.t1 == null || this.hitY - ((nowMs - b.t1) / 1000) * v > -4);
+      for (const b of this.live) {
+        const x0 = this.x.get(b.m); if (x0 === undefined) continue; const bw = this.w.get(b.m) * (isBlack(b.m) ? 1 : 0.9), x = x0 + (this.w.get(b.m) - bw) / 2;
+        const top = Math.max(-4, this.hitY - ((nowMs - b.t0) / 1000) * v), bottom = b.t1 == null ? this.hitY : this.hitY - ((nowMs - b.t1) / 1000) * v, col = this.color(b.hand, b.m);
+        g.fillStyle = col; g.shadowColor = col; g.shadowBlur = b.t1 == null ? 16 : 6; g.globalAlpha = b.t1 == null ? 1 : 0.85;
+        g.beginPath(); g.roundRect(x, top, bw, Math.max(4, bottom - top), 6); g.fill(); g.shadowBlur = 0;
+        g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; g.stroke(); g.globalAlpha = 1;
+      }
+    }
     // hit line glow
     g.fillStyle = p.waiting ? 'rgba(250,204,21,.9)' : (css.getPropertyValue('--accent').trim() || '#22d3ee');
     g.fillRect(0, this.hitY - 2, this.W, 2);
@@ -296,7 +318,7 @@ export class Stage {
       const pr = this.pressed.get(m); const down = this.held.has(m) || (pr && pr.until > now);
       const want = p.waiting && p.events.some((e) => e.req && e.state === 'pending' && e.midi === m && Math.abs(e.t - p.pos) < 0.02);
       const wantEv = want ? p.events.find((e) => e.req && e.state === 'pending' && e.midi === m && Math.abs(e.t - p.pos) < 0.02) : null;
-      g.fillStyle = down ? this.color(pr?.hand || 'R', m) : want ? this.color(wantEv?.hand || 'R', m) : black ? '#111827' : '#f1f5f9';
+      g.fillStyle = down ? this.color(pr?.hand || this.handOf(m), m) : want ? this.color(wantEv?.hand || 'R', m) : black ? '#111827' : '#f1f5f9';
       g.fillRect(x, this.hitY, w, h);
       g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(x, this.hitY, w, h);
       if (this.opts.labels !== 'off' && (!black) && w > 16) {
@@ -332,6 +354,11 @@ export class Stage {
     }
     g.globalAlpha = 1;
     if (this.opts.strip) drawStrip(g, this, css);
+    if (sustain.on) { // pedal indicator, drawn on the canvas so it also shows in full screen
+      const w = 112, x = this.W / 2 - w / 2, y = 10;
+      g.fillStyle = 'rgba(8,12,28,.78)'; g.strokeStyle = '#fbbf24'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, w, 26, 13); g.fill(); g.stroke();
+      g.fillStyle = '#fbbf24'; g.font = '800 12px system-ui'; g.textAlign = 'center'; g.fillText('🦶 SUSTAIN', this.W / 2, y + 17);
+    }
     for (const q of this.pops) { q.age += dt; q.y -= 40 * dt; }
     this.pops = this.pops.filter((q) => q.age < 0.9);
     g.textAlign = 'center'; g.font = '700 16px system-ui';

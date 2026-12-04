@@ -16,6 +16,9 @@ npm test                  # unit + API + syntax tests
 `server.js` (tiny) → `libs/app.js` → `routes/*` → `functions/*`. Frontend is vanilla ES modules in `public/js` (no build step):
 `engine/` (player clock, stage renderer), `audio/` (synth, SoundFonts, export, PC/MIDI input), `mic/` (detector + mic), `editor/` (piano roll, engraver), `shared/` (pure code shared with the server: lesson validation, MIDI/MusicXML import, transcriber), `ui/` (screens).
 
+## Free play and sustain
+`ui/freeplay.js` feeds a Player-shaped stub (`{sheet:{}, events:[], settings, pos, running, bps}`) to the normal `Stage`, so backgrounds/effects/keyboard are shared; live bars are `stage.liveOn/liveOff`, the hand split is `stage.split`. Sustain state lives in `audio/sustain.js` (sources `midi|kbd|touch`); `Synth.hold` defers releases while it is on, `bindMidi` reads CC64, `bindComputerKeyboard(..., {pedal:true})` maps Space. The stage draws its own pill; `app.js` shows a DOM badge on non-stage routes (`body[data-stage]`). Chord shortcut: `Player.settings.chordAssist`, `completeChord()` and the `assist` branch of `checkWait()`; tests in `test/play.test.js`.
+
 ## Targets
 | Target | Command | Output |
 |---|---|---|
