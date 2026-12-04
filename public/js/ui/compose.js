@@ -35,6 +35,7 @@ export async function renderCompose(view, id) {
     <label class="inl">Keys <select id="rkeys"><option value="88">88 (A0–C8)</option><option value="61" selected>61 (C2–C7)</option><option value="49">49 (C2–C6)</option><option value="37">37 (C3–C6)</option></select></label>
     <button id="rpan" type="button" title="Hand tool: drag to pan (or hold Space, or middle mouse). Ctrl+wheel or pinch = zoom, Shift+wheel = sideways">✋ Pan</button><button id="rfit" type="button" title="Scroll to your notes">Fit</button>
       <label class="inl">Zoom <input id="zoom" type="range" min="24" max="160" value="56"></label>
+      <label class="inl" title="Vertical zoom: taller or shorter keys and rows (also Alt + mouse wheel)">V-Zoom <input id="vzoom" type="range" min="40" max="400" value="100"></label>
       <label class="inl" title="Real piano: play near the microphone. Keyboard: use your PC keys or a MIDI keyboard.">Record with <select id="src"><option value="mic">Real piano (microphone)</option><option value="keys" selected>Keyboard (PC keys or MIDI)</option></select></label>
       <small class="muted" id="msg"></small></div>
       ${soundPickerHtml()}
@@ -87,6 +88,9 @@ export async function renderCompose(view, id) {
   roll.cb.onZoom = (v) => { const z = view.querySelector('#zoom'); if (z) z.value = Math.round(v); };
 
   $('zoom').oninput = () => { roll.opts.ppb = +$('zoom').value; roll.resize(); };
+  $('vzoom').oninput = () => { roll.setVZ(+$('vzoom').value / 100); store.setSetting('rollVZ', roll.vz); };
+  roll.cb.onVZoom = (v) => { const z = view.querySelector('#vzoom'); if (z) z.value = Math.round(v * 100); };
+  { const vz = +store.get().settings.rollVZ; if (vz) { roll.vz = Math.min(4, Math.max(0.4, vz)); $('vzoom').value = Math.round(roll.vz * 100); roll.resize(); } }
   $('open').onchange = () => { if ($('open').value) location.hash = `#/compose/${$('open').value}`; };
   // keep the roll's note counts fresh
   const refresh = setInterval(() => { $('tracks').querySelectorAll('.trk small').forEach((el, i) => { el.textContent = `${p.tracks[i]?.notes.length ?? 0} notes`; }); }, 800);

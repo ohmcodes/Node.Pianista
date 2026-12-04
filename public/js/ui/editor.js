@@ -49,6 +49,7 @@ export async function renderEditor(view, id) {
     <label class="inl">Draw with <select id="hand"><option value="R">Right hand (blue)</option><option value="L">Left hand (orange)</option></select></label>
     <label class="inl">Snap <select id="snap"><option value="1">1 beat</option><option value="0.5">1/2</option><option value="0.25" selected>1/4</option><option value="0.125">1/8</option></select></label>
     <label class="inl">Zoom <input id="zoom" type="range" min="24" max="160" value="64"></label>
+      <label class="inl" title="Vertical zoom: taller or shorter keys and rows (also Alt + mouse wheel)">V-Zoom <input id="vzoom" type="range" min="40" max="400" value="100"></label>
     <label class="inl">Size <select id="rsize"><option value="0.6">60%</option><option value="0.65">65%</option><option value="0.75">75%</option><option value="0.8">80%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
     <label class="inl">Keys <select id="rkeys"><option value="88">88 (A0–C8)</option><option value="61" selected>61 (C2–C7)</option><option value="49">49 (C2–C6)</option><option value="37">37 (C3–C6)</option></select></label>
     <button id="rpan" type="button" title="Hand tool: drag to pan (or hold Space, or middle mouse). Ctrl+wheel or pinch = zoom, Shift+wheel = sideways">✋ Pan</button><button id="rfit" type="button" title="Scroll to your notes">Fit</button>
@@ -89,6 +90,9 @@ export async function renderEditor(view, id) {
   $('hand').onchange = () => { roll.opts.hand = $('hand').value; };
   $('snap').onchange = () => { roll.opts.snap = +$('snap').value; roll.draw(); };
   $('zoom').oninput = () => { roll.opts.ppb = +$('zoom').value; roll.resize(); };
+  $('vzoom').oninput = () => { roll.setVZ(+$('vzoom').value / 100); store.setSetting('rollVZ', roll.vz); };
+  roll.cb.onVZoom = (v) => { const z = view.querySelector('#vzoom'); if (z) z.value = Math.round(v * 100); };
+  { const vz = +store.get().settings.rollVZ; if (vz) { roll.vz = Math.min(4, Math.max(0.4, vz)); $('vzoom').value = Math.round(roll.vz * 100); roll.resize(); } }
   $('letters').onchange = () => { roll.opts.letters = $('letters').checked; roll.draw(); };
 
   // view: size / key count / pan / fit

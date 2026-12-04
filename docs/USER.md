@@ -19,6 +19,9 @@ A MIDI sustain pedal keeps notes ringing and a yellow **Sustain** badge shows wh
 
 Choose the **Sustain** mode in the Keys box: **auto** (no pedal needed: notes ring a moment after you let go; press the **Backslash** key to switch it on/off on any screen), **hold** (pedal works while pressed), **toggle** (press once = on, again = off) or **Off** (notes stay short even if you hold the key).
 
+## Vertical zoom (Create / Compose)
+Use the **V-Zoom** slider, or hold **Alt** and turn the mouse wheel over the roll, to make the keys and rows taller or shorter. Ctrl+wheel still zooms sideways.
+
 ## Loop a section (Create / Compose)
 Drag across the strip at the top of the piano roll to mark a loop. Drag the blue (start) or orange (end) marker to fine-tune. Press Play to hear just that section on repeat. Click the strip once to clear the loop.
 

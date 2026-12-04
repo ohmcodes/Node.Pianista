@@ -11,7 +11,7 @@ export class Roll {
   constructor(host, lesson, cb) {
     this.lesson = lesson; this.cb = cb;
     this.opts = { snap: 0.25, ppb: 64, hand: 'R', letters: true, beats: 32, pan: false };
-    this.lo = 36; this.hi = 96; this.scale = 1;
+    this.lo = 36; this.hi = 96; this.scale = 1; this.vz = 1;
     this.sel = null; this.drag = null; this.playhead = null; this.start = 0; this.end = null; this.cursor = null; this.pointers = new Map(); this.space = false; this.keysDown = new Set();
     host.innerHTML = '<div class="rollscroll"><canvas class="rollgutter"></canvas><canvas class="rollmain"></canvas></div>';
     this.scroll = host.firstChild; this.gut = this.scroll.children[0]; this.cv = this.scroll.children[1];
@@ -31,7 +31,7 @@ export class Roll {
 
   destroy() { removeEventListener('keydown', this.keyH); removeEventListener('keyup', this.keyU); removeEventListener('pointerup', this.up); removeEventListener('pointercancel', this.up); }
 
-  get row() { return BASE_ROW * this.scale; }
+  get row() { return BASE_ROW * this.scale * this.vz; } // vz = vertical-only zoom
   get gutterW() { return Math.round(BASE_GUTTER * Math.max(1, this.scale) * (this.scale > 1 ? 1.15 : 1)); }
   get ppb() { return this.opts.ppb * this.scale; }
   get keyCount() { return this.hi - this.lo + 1; }
@@ -42,6 +42,11 @@ export class Roll {
   keyOn(m) { this.keysDown.add(m); this.draw(); }
   keyOff(m) { this.keysDown.delete(m); this.draw(); }
   setScale(s) { const mid = this.scroll.scrollTop + this.scroll.clientHeight / 2, m = this.hi - mid / this.row; this.scale = s; this.resize(); this.scroll.scrollTop = Math.max(0, RULER + (this.hi - m) * this.row - this.scroll.clientHeight / 2); }
+  /** Vertical-only zoom (taller / shorter keys and rows). Keeps the pitch at `anchorY` (px inside the view, default centre) in place. */
+  setVZ(v, anchorY = this.scroll.clientHeight / 2) {
+    const nv = Math.min(4, Math.max(0.4, v)), m = this.hi - (this.scroll.scrollTop + anchorY - RULER) / this.row; this.vz = nv; this.resize();
+    this.scroll.scrollTop = Math.max(0, RULER + (this.hi - m) * this.row - anchorY); this.cb.onVZoom?.(nv);
+  }
   setRange(lo, hi) { this.lo = Math.max(21, lo); this.hi = Math.min(108, hi); this.resize(); }
   /** Choose a range (key count) and make sure existing notes fit; scroll to them. */
   fitToNotes(initial = false) {
@@ -80,6 +85,9 @@ export class Roll {
   // ---- pan / pinch / wheel ----
   panning(e) { return this.opts.pan || this.space || e.button === 1; }
   wheel(e) {
+    if (e.altKey || ((e.ctrlKey || e.metaKey) && e.shiftKey)) { // Alt+wheel (or Ctrl+Shift+wheel) = vertical zoom at the pointer
+      e.preventDefault(); const r = this.cv.getBoundingClientRect(); this.setVZ(this.vz * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientY - this.scroll.getBoundingClientRect().top); return;
+    }
     if (e.ctrlKey || e.metaKey) { // ctrl+wheel = horizontal zoom, anchored at the pointer
       e.preventDefault(); const before = this.pos(e).beat; const f = e.deltaY < 0 ? 1.12 : 1 / 1.12;
       this.opts.ppb = Math.min(260, Math.max(16, this.opts.ppb * f)); this.cb.onZoom?.(this.opts.ppb); this.resize();
