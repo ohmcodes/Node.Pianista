@@ -1,12 +1,13 @@
 import { assignFingers } from './fingering.js';
 
 /** Lesson clock + judging. Modes: 'wait' (clock stops until required notes are played) and 'follow' (play-along). */
+export const CHORD_MS = 500; // keys of one chord must land within this window
 export const GRADES = { perfect: 100, good: 60, bad: 20 };
 
 export class Player {
   constructor(synth) {
     this.synth = synth;
-    this.settings = { speed: 1, mode: 'wait', hands: 'B', backing: true, check: 'pitch', lookahead: 4, chordAssist: true }; // chordAssist: pressing ONE key of a chord counts for the whole chord
+    this.settings = { speed: 1, mode: 'wait', hands: 'B', backing: true, check: 'pitch', lookahead: 4, chordAssist: false }; // chordAssist: pressing ONE key of a chord counts for the whole chord
     this.sheet = null; this.events = []; this.loop = null; this.demo = false; // loop = {a,b} in beats; demo = whole sheet plays itself, no judging
     this.onGrade = () => {}; this.onFinish = () => {}; this.onKey = () => {}; this.onBeat = () => {}; this.lastBeat = -99;
     this.reset();
@@ -144,12 +145,19 @@ export class Player {
     const heardN = group.filter((e) => (this.heard.get(e.midi) ?? 0) >= since).length;
     // big chords on a real piano: one quiet/masked key is forgiven once the player has clearly tried for 1.5 s
     const assist = this.settings.chordAssist && group.length > 1 && heardN >= 1; // chord shortcut: one key of the chord is enough
-    const ok = rhythm ? this.lastAny >= since : assist || heardN === group.length || (group.length >= 4 && heardN >= group.length - 1 && performance.now() - this.waitStart > 1500);
+    const ok = rhythm ? this.lastAny >= since : assist || (heardN === group.length && this.together(group, since)) || (group.length >= 4 && heardN >= group.length - 1 && performance.now() - this.waitStart > 1500);
     if (!ok) return;
     const lat = performance.now() - this.waitStart;
     const g = lat < 1500 ? 'perfect' : lat < 4000 ? 'good' : 'bad';
     for (const e of group) { this.grade(e, g); if (!this.heard.has(e.midi) || this.heard.get(e.midi) < since) this.sound(e); }
     this.waiting = false;
+  }
+
+  /** Strict chords: every key of the chord must have been struck within CHORD_MS of the others (keys pressed one after another over seconds do not count). */
+  together(group, since) {
+    if (group.length < 2) return true;
+    const ts = group.map((e) => this.heard.get(e.midi)).filter((t) => t != null && t >= since);
+    return ts.length === group.length && Math.max(...ts) - Math.min(...ts) <= CHORD_MS;
   }
 
   /** Chord shortcut: the first key of a chord was played, so grade the other required keys of that chord the same and sound them. */

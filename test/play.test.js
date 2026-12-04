@@ -58,3 +58,10 @@ test('sustain modes: toggle latches on press, off ignores the pedal', () => {
 test('auto sustain mode is accepted and counts as an active indicator', () => {
   sustain.setMode('auto'); assert.equal(sustain.on, false); assert.equal(sustain.active, true); sustain.setMode('hold'); assert.equal(sustain.active, false);
 });
+
+test('strict chords: keys pressed seconds apart do not count, together they do', async () => {
+  const { p } = make({ mode: 'wait', chordAssist: false });
+  p.update(0.01); p.noteOn(60, 'held'); await new Promise((r) => setTimeout(r, 650)); p.noteOn(64, 'held');
+  assert.equal(p.events.filter((e) => e.state === 'hit').length, 0, 'sequential presses are not a chord');
+  p.noteOn(60, 'held'); assert.equal(p.events.filter((e) => e.state === 'hit').length, 2, 're-pressing together completes it');
+});

@@ -14,7 +14,7 @@ export async function renderPlayer(view, id, opts = {}) {
   const meta = (await allItems()).find((s) => s.id === id);
   if (!meta) { view.innerHTML = '<p>Sheet not found. <a href="#/">Back to library</a></p>'; return null; }
   const sheet = await loadSheet(meta);
-  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', fingers: 'off', speed: 1, backing: true, muteKeys: false, vfx: true, hitFx: 'mix', backingMode: 'other', bgStyle: 'aurora', volume: 0.8, sens: 0.5, chordAssist: true, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', ...store.get().settings };
+  const S = { mode: 'wait', hands: 'B', check: 'pitch', labels: 'letters', fingers: 'off', speed: 1, backing: true, muteKeys: false, vfx: true, hitFx: 'mix', backingMode: 'other', bgStyle: 'aurora', volume: 0.8, sens: 0.5, chordAssist: false, colorR: '#38bdf8', colorL: '#f59e0b', colorRB: '#8b5cf6', colorLB: '#f43f5e', ...store.get().settings };
   let runToken = null; const newRun = () => { runToken = null; if (opts.game && auth.user) api('/scores/start', { method: 'POST', body: { sheetId: sheet.id } }).then((r) => { runToken = r.token; }).catch(() => {}); }; // server timing proof for challenge scores
   let metronome = false; // set by apply()
   if (S.bg === false) S.bgStyle = 'off'; // migrate the old on/off checkbox
@@ -35,7 +35,7 @@ export async function renderPlayer(view, id, opts = {}) {
         <div class="row" title="Repeat a hard part: press A at the start, B at the end"><button id="la" type="button">Loop A</button><button id="lb" type="button">Loop B</button><button id="lc" type="button">Clear</button><small class="muted" id="lt"></small></div>
         <label>Mode <select id="mode"><option value="wait">Wait for me</option><option value="follow">Play along</option></select></label>
         <label>Hands <select id="hands"><option value="B">Both</option><option value="R">Right (voice)</option><option value="L">Left (chords)</option></select></label>
-        <label title="When a chord needs 2+ keys at once, pressing just one of them counts for the whole chord (the rest sound by themselves). Wrong keys never cost points.">Chord shortcut <input id="chordAssist" type="checkbox"></label>
+        <label title="OFF (default): a chord must be pressed together. ON (cheat for beginners): pressing just one key of a chord counts for the whole chord. Wrong keys never cost points.">Chord cheat (1 key) <input id="chordAssist" type="checkbox"></label>
         <label>Check <select id="check"><option value="pitch">Pitch</option><option value="rhythm">Rhythm only</option></select></label>
         <label>Fingers <select id="fingers"><option value="off">Off</option><option value="on">Show 1–5</option></select></label>
         <label>Notes <select id="labels"><option value="letters">Letters</option><option value="solfege">Do Re Mi</option><option value="off">Off</option></select></label>
