@@ -49,7 +49,7 @@ paintAccent();
 
 // sustain pedal badge: visible on every screen without a canvas (the stage draws its own so it also shows in full screen)
 const susBadge = Object.assign(document.createElement('div'), { id: 'sustainBadge', className: 'sustainbadge', hidden: true, role: 'status', textContent: '🦶 Sustain' });
-document.body.append(susBadge); sustain.subscribe((on) => { susBadge.hidden = !on; });
+sustain.setMode(store.get().settings.sustainMode); document.body.append(susBadge); sustain.subscribe((on) => { susBadge.hidden = !on; });
 
 // footer
 document.getElementById('footer').innerHTML =

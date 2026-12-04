@@ -47,3 +47,10 @@ test('sustain pedal: sources are independent and subscribers hear changes', () =
   sustain.set(true, 'midi'); sustain.set(true, 'kbd'); sustain.set(false, 'midi'); assert.equal(sustain.on, true);
   sustain.set(false, 'kbd'); assert.equal(sustain.on, false); assert.deepEqual(seen, [true, false]); off();
 });
+
+test('sustain modes: toggle latches on press, off ignores the pedal', () => {
+  sustain.setMode('toggle'); sustain.set(true, 'midi'); sustain.set(false, 'midi'); assert.equal(sustain.on, true);
+  sustain.set(true, 'midi'); assert.equal(sustain.on, false);
+  sustain.setMode('off'); sustain.set(true, 'midi'); assert.equal(sustain.on, false);
+  sustain.setMode('hold'); sustain.set(true, 'midi'); assert.equal(sustain.on, true); sustain.set(false, 'midi'); assert.equal(sustain.on, false);
+});

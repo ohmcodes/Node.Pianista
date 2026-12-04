@@ -48,12 +48,14 @@ export function bindComputerKeyboard(cb, { base = 48, layout = getLayout, pedal 
 
 /** Panel widget: layout select + live octave readout. Place keyboardPanelHtml() in a view, then bindKeyboardPanel(root, callbacks). */
 export const keyboardPanelHtml = () => `<div class="kbpanel"><label>PC keys <select class="kb-layout"><option value="rows">3 rows: low / mid / high</option><option value="piano">2 rows with black keys</option></select></label>
+  <label title="Hold: pedal works while pressed. Toggle: press once = on, again = off. Off: notes stay short even if you hold the key."><span>Sustain</span> <select class="kb-sus"><option value="hold">Pedal: hold</option><option value="toggle">Pedal: toggle</option><option value="off">Off (short notes)</option></select></label>
   <small class="muted kb-oct"></small><small class="muted">[ ] = octave down / up</small><small class="muted kb-midi"></small></div>`;
 
 export function bindKeyboardPanel(root, cb, { base = 48, pedal = false } = {}) {
   const sel = root.querySelector('.kb-layout'), oct = root.querySelector('.kb-oct'); sel.value = getLayout();
   let unbind; const paint = () => { oct.textContent = describe(unbind?.octave?.() ?? base, sel.value); };
   unbind = bindComputerKeyboard({ ...cb, onOctave: (o) => { cb.onOctave?.(o); paint(); } }, { base, layout: () => sel.value, pedal });
+  const sus = root.querySelector('.kb-sus'); sus.value = sustain.mode; sus.onchange = () => { store.setSetting('sustainMode', sus.value); sustain.setMode(sus.value); toast('Sustain: ' + sus.options[sus.selectedIndex].text); };
   sel.onchange = () => { store.setSetting('kbLayout', sel.value); paint(); toast(describe(unbind.octave(), sel.value)); }; paint();
   return unbind;
 }

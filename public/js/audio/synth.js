@@ -102,6 +102,7 @@ Synth.prototype.hold = function hold(midi, vel = 0.85, instrument = 'piano') {
   // sustain pedal: a released key keeps ringing until the pedal comes up
   let done = false;
   const release = () => { if (done) return; if (sustain.on) { pendingReleases.add(release); return; } done = true; pendingReleases.delete(release); h.release(); };
+  if (sustain.mode === 'off') setTimeout(release, 350); // no-sustain mode: a held key still gives a short note
   return { release };
 };
 const pendingReleases = new Set();

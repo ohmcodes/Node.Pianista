@@ -98,10 +98,14 @@ export async function renderFreePlay(view) {
   $('recb').onclick = $('rec').onclick = () => (rec ? recStop() : recStart());
 
   // ---- one note path for every input ----
-  const holds = new Map(); // midi -> {release} (sound)
+  let lastIn = ''; const holds = new Map(); // midi -> {release} (sound)
   const grade = (v) => (v > 0.75 ? 'perfect' : v > 0.45 ? 'good' : 'bad');
   function noteOn(m, vel = 0.8, src = 'key') {
-    if (!stage.x.has(m)) return; // outside the chosen keyboard size
+    if (!stage.x.has(m)) { // outside the chosen keyboard size: grow to the smallest size that holds it (so MIDI notes are never invisible)
+      const fit = Object.entries(KEYBOARD_SIZES).filter(([, [a, b]]) => m >= a && m <= b).sort((x, y) => x[0] - y[0])[0]; if (!fit || +fit[0] <= +S.fpSize) return;
+      S.fpSize = +fit[0]; $('fpSize').value = fit[0]; store.setSetting('fpSize', S.fpSize); setSize();
+    }
+    if (src === 'key' || src === 'touch') lastIn = `${NAMES[m % 12]}${Math.floor(m / 12) - 1} · vel ${Math.round(vel * 127)}`;
     if (src !== 'mic' || S.fpMicSound) { holds.get(m)?.release(); holds.set(m, synth.hold(m, vel)); }
     const hand = stage.handOf(m), col = stage.color(hand, m);
     stage.liveOn(m, hand); stage.press(m, hand); stage.burst(m, col, grade(vel)); if (S.labels !== 'off') stage.pop(stage.label(m), m, col);
@@ -152,7 +156,7 @@ export async function renderFreePlay(view) {
   let last = performance.now(), raf;
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; stage.draw(dt);
-    $('hr').textContent = rec ? `● REC ${rec.t0 ? ((performance.now() - rec.t0) / 1000).toFixed(1) + ' s' : 'waiting for a note'}` : '';
+    $('hl').textContent = lastIn ? `Played ${lastIn}` : 'Free play'; $('hr').textContent = rec ? `● REC ${rec.t0 ? ((performance.now() - rec.t0) / 1000).toFixed(1) + ' s' : 'waiting for a note'}` : '';
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
