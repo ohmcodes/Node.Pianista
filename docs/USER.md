@@ -17,6 +17,8 @@ Open **Free play** in the menu. Play with the on-screen keys (multi-touch), your
 ## Sustain pedal
 A MIDI sustain pedal keeps notes ringing and a yellow **Sustain** badge shows while it is down (everywhere). In Free play you can also hold **Space** or the 🦶 button.
 
+Choose the **Sustain** mode in the Keys box: **auto** (no pedal needed: notes ring a moment after you let go; press the **Backslash** key to switch it on/off on any screen), **hold** (pedal works while pressed), **toggle** (press once = on, again = off) or **Off** (notes stay short even if you hold the key).
+
 ## Chord shortcut (Play screen)
 When a chord needs 2+ keys, press just one of them and the whole chord counts; the other notes sound by themselves. Untick **Chord shortcut** in the panel for strict chords. Wrong keys never take points away. Challenges always use strict rules.
 

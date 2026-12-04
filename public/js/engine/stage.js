@@ -354,10 +354,10 @@ export class Stage {
     }
     g.globalAlpha = 1;
     if (this.opts.strip) drawStrip(g, this, css);
-    if (sustain.on) { // pedal indicator, drawn on the canvas so it also shows in full screen
-      const w = 112, x = this.W / 2 - w / 2, y = 10;
+    if (sustain.active) { // pedal indicator, drawn on the canvas so it also shows in full screen
+      const w = sustain.on ? 112 : 140, x = this.W / 2 - w / 2, y = 10;
       g.fillStyle = 'rgba(8,12,28,.78)'; g.strokeStyle = '#fbbf24'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, w, 26, 13); g.fill(); g.stroke();
-      g.fillStyle = '#fbbf24'; g.font = '800 12px system-ui'; g.textAlign = 'center'; g.fillText('🦶 SUSTAIN', this.W / 2, y + 17);
+      g.fillStyle = '#fbbf24'; g.font = '800 12px system-ui'; g.textAlign = 'center'; g.fillText(sustain.on ? '🦶 SUSTAIN' : '🦶 AUTO SUSTAIN', this.W / 2, y + 17);
     }
     for (const q of this.pops) { q.age += dt; q.y -= 40 * dt; }
     this.pops = this.pops.filter((q) => q.age < 0.9);

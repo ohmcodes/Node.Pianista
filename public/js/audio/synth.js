@@ -101,12 +101,17 @@ Synth.prototype.hold = function hold(midi, vel = 0.85, instrument = 'piano') {
   const h = this.holdRaw(midi, vel, instrument); if (this.offline) return h;
   // sustain pedal: a released key keeps ringing until the pedal comes up
   let done = false;
-  const release = () => { if (done) return; if (sustain.on) { pendingReleases.add(release); return; } done = true; pendingReleases.delete(release); h.release(); };
+  let timer = 0;
+  const release = (fromPedal = false) => {
+    if (done) return; if (sustain.on) { pendingReleases.add(release); return; }
+    if (sustain.mode === 'auto' && !fromPedal && !timer) { timer = setTimeout(() => release(true), sustain.AUTO_MS); return; } // auto sustain: let it ring a moment
+    done = true; pendingReleases.delete(release); h.release();
+  };
   if (sustain.mode === 'off') setTimeout(release, 350); // no-sustain mode: a held key still gives a short note
   return { release };
 };
 const pendingReleases = new Set();
-sustain.subscribe((on) => { if (!on) for (const r of [...pendingReleases]) r(); });
+sustain.subscribe((on) => { if (!on) for (const r of [...pendingReleases]) r(true); });
 Synth.prototype.holdRaw = function holdRaw(midi, vel = 0.85, instrument = 'piano') {
   this.init(); if (!this.offline && this.ctx.state !== 'running') this.ctx.resume();
   if (this.engine?.hold) return this.engine.hold(midi, vel, instrument);

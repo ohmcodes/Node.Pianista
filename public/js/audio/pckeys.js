@@ -32,6 +32,10 @@ export function bindComputerKeyboard(cb, { base = 48, layout = getLayout, pedal 
   const kd = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || typing()) return;
     if (pedal && e.code === 'Space') { e.preventDefault(); sustain.set(true, 'kbd'); return; } // Space = sustain pedal (free play)
+    if (e.code === 'Backslash' && !e.repeat) { // hotkey: auto sustain on / off (no pedal needed)
+      const next = sustain.mode === 'auto' ? 'hold' : 'auto'; store.setSetting('sustainMode', next); sustain.setMode(next); document.querySelectorAll('.kb-sus').forEach((s) => { s.value = next; });
+      toast(next === 'auto' ? 'Auto sustain ON  (press Backslash again to turn off)' : 'Auto sustain OFF  (pedal mode: hold)'); e.preventDefault(); return;
+    }
     if (e.code === 'BracketRight' || e.code === 'BracketLeft') {
       oct = Math.max(12, Math.min(84, oct + (e.code === 'BracketRight' ? 12 : -12))); cb.onOctave?.(oct); toast(`Octave ${e.code === 'BracketRight' ? '▲' : '▼'}  ${describe(oct, lay())}`); e.preventDefault(); return;
     }
@@ -48,8 +52,8 @@ export function bindComputerKeyboard(cb, { base = 48, layout = getLayout, pedal 
 
 /** Panel widget: layout select + live octave readout. Place keyboardPanelHtml() in a view, then bindKeyboardPanel(root, callbacks). */
 export const keyboardPanelHtml = () => `<div class="kbpanel"><label>PC keys <select class="kb-layout"><option value="rows">3 rows: low / mid / high</option><option value="piano">2 rows with black keys</option></select></label>
-  <label title="Hold: pedal works while pressed. Toggle: press once = on, again = off. Off: notes stay short even if you hold the key."><span>Sustain</span> <select class="kb-sus"><option value="hold">Pedal: hold</option><option value="toggle">Pedal: toggle</option><option value="off">Off (short notes)</option></select></label>
-  <small class="muted kb-oct"></small><small class="muted">[ ] = octave down / up</small><small class="muted kb-midi"></small></div>`;
+  <label title="Auto: notes ring a moment after you let go, no pedal needed (hotkey: Backslash key). Hold: pedal works while pressed. Toggle: press once = on, again = off. Off: notes stay short even if you hold the key."><span>Sustain</span> <select class="kb-sus"><option value="hold">Pedal: hold</option><option value="auto">Auto sustain (no pedal)</option><option value="toggle">Pedal: toggle</option><option value="off">Off (short notes)</option></select></label>
+  <small class="muted kb-oct"></small><small class="muted">[ ] = octave down / up · Backslash = auto sustain on/off</small><small class="muted kb-midi"></small></div>`;
 
 export function bindKeyboardPanel(root, cb, { base = 48, pedal = false } = {}) {
   const sel = root.querySelector('.kb-layout'), oct = root.querySelector('.kb-oct'); sel.value = getLayout();

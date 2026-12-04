@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Sustain: new **Auto sustain** mode for keyboards without a pedal (released keys ring ~1.5 s; a real MIDI pedal still adds to it) with the **Backslash** hotkey to switch it on/off on any screen. The stage pill / badge shows "AUTO SUSTAIN" while the mode is on.
+- Sustain: new **Auto sustain** mode for keyboards without a pedal (released keys ring ~1.5 s; a real MIDI pedal still adds to it) with the **Backslash** hotkey to switch it on/off on any screen. The stage pill / badge shows "AUTO SUSTAIN" while the mode is on.
 - SoundFont install is now open to any signed-in user (big banks too, since they download to the server, not via LFS); `SOUNDFONT_INSTALL=users|admin|off`. Profile page shows your user id (for ADMIN_USER_IDS).
 - **Free play** screen (`#/free`, nav "Free play"): just play with touch, PC keys, a MIDI keyboard or your own piano through the mic. Keyboard sizes 88/76/64/61/49/37/25, rising bars + hit effects on every key, backgrounds, left/right split with separate white/black key colors, SoundFont picker, volume, and a Record button (play back, download .mid, or make a lesson in the editor).
 - **Sustain indicator everywhere**: MIDI sustain pedal (CC64) is now honored by the sound engine (keys keep ringing) and shown as a "Sustain" pill on the stage (player, game, free play, also in full screen) and as a badge on the editor/composer. Free play also has Space and an on-screen hold-pedal.

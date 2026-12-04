@@ -54,3 +54,7 @@ test('sustain modes: toggle latches on press, off ignores the pedal', () => {
   sustain.setMode('off'); sustain.set(true, 'midi'); assert.equal(sustain.on, false);
   sustain.setMode('hold'); sustain.set(true, 'midi'); assert.equal(sustain.on, true); sustain.set(false, 'midi'); assert.equal(sustain.on, false);
 });
+
+test('auto sustain mode is accepted and counts as an active indicator', () => {
+  sustain.setMode('auto'); assert.equal(sustain.on, false); assert.equal(sustain.active, true); sustain.setMode('hold'); assert.equal(sustain.active, false);
+});

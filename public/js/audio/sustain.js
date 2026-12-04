@@ -3,10 +3,12 @@
 // never cancels another. Synth.hold() defers note releases while the pedal is down; the stage and a global badge show it.
 const subs = new Set(); const srcs = new Set();
 
-/** mode: 'hold' (pedal works while pressed), 'toggle' (each press latches on / off), 'off' (no sustain: keys play short notes even when held). */
+/** mode: 'auto' (no pedal needed: released keys keep ringing ~1.5 s; a real pedal still adds to it), 'hold' (pedal works while pressed), 'toggle' (each press latches on / off), 'off' (no sustain: keys play short notes even when held). */
 export const sustain = {
   mode: 'hold',
-  setMode(m) { this.mode = ['hold', 'toggle', 'off'].includes(m) ? m : 'hold'; this.reset(); },
+  setMode(m) { this.mode = ['hold', 'toggle', 'auto', 'off'].includes(m) ? m : 'hold'; this.reset(); for (const fn of [...subs]) fn(this.on); },
+  get active() { return this.on || this.mode === 'auto'; }, // what indicators show
+  AUTO_MS: 1500,
   get on() { return srcs.size > 0; },
   set(on, src = 'midi') {
     const was = srcs.size > 0;
