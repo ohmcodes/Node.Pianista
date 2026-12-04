@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **MIDI hotkeys** ("MIDI hotkeys…" button in the Keys box on every screen): MIDI-learn any key, pad, button or knob of your MIDI device to Record, Play/pause, Stop, Restart, Listen, Play back, Volume or Auto sustain. Bindings are saved; a bound key no longer plays its note; volume defaults to CC7. `audio/midimap.js`.
 - MIDI volume (CC7, the volume knob/fader on a keyboard) sets the app volume on every screen, moves the Volume slider and shows a short "Volume N%" message.
 - SoundFonts: a downloaded bank is kept on the device (Cache Storage, plus memory) and re-used when you switch sounds back and forth; it is only downloaded once (truncated / Git-LFS-stub files are never cached).
 - Player: chords are strict by default again: all keys of a chord must be struck together (within 0.5 s), keys pressed one after another no longer add up. The one-key shortcut is now an optional "Chord cheat (1 key)" checkbox, off by default.

@@ -4,6 +4,7 @@ import { synth } from '../audio/shared.js';
 import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { renderProject, captureProject, encodeMp3, encodeWav, encodeMidi, download } from '../audio/export.js';
 import { Recorder } from '../audio/recorder.js';
+import { midimap } from '../audio/midimap.js';
 import { finalizeLesson, blankLesson } from '../shared/lesson.js';
 import { store } from './store.js';
 import { RANGES } from '../editor/roll.js';
@@ -146,5 +147,6 @@ export async function renderCompose(view, id) {
     store.saveSheet(f); location.hash = `#/edit/${f.id}`;
   };
 
-  return () => { stop(); stopRec(); clearInterval(refresh); roll.destroy(); unKeys(); unMidi(); kHolds.forEach((h) => h.release()); };
+  const unMap = midimap.register({ record: () => $('rec').click(), playpause: () => $('play').click(), stop: () => (recorder.active ? stopRec() : stop()) });
+  return () => { unMap(); stop(); stopRec(); clearInterval(refresh); roll.destroy(); unKeys(); unMidi(); kHolds.forEach((h) => h.release()); };
 }

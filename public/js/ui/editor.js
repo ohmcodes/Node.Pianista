@@ -7,6 +7,7 @@ import { soundPickerHtml, bindSoundPicker } from './soundPicker.js';
 import { store } from './store.js';
 import { RANGES } from '../editor/roll.js';
 import { Recorder } from '../audio/recorder.js';
+import { midimap } from '../audio/midimap.js';
 import { bindKeyboardPanel, bindMidi, keyboardPanelHtml } from '../audio/pckeys.js';
 import { api, auth } from '../api.js';
 import { allItems, loadSheet, esc } from './library.js';
@@ -204,5 +205,6 @@ export async function renderEditor(view, id) {
     } catch (e) { $('sharemsg').textContent = e.message; }
   };
 
-  return () => { recorder.stop(); stop(); roll.destroy(); unKeys(); unMidi(); removeEventListener('keydown', stepKeys); holds.forEach((h) => h.release()); };
+  const unMap = midimap.register({ record: () => $('rec').click(), playpause: () => $('play').click(), stop: () => (recorder.active ? recorder.stop() : stop()) });
+  return () => { unMap(); recorder.stop(); stop(); roll.destroy(); unKeys(); unMidi(); removeEventListener('keydown', stepKeys); holds.forEach((h) => h.release()); };
 }

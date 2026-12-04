@@ -7,6 +7,7 @@ import { Mic } from '../mic/mic.js';
 import { store } from './store.js';
 import { bindKeyboardPanel, bindMidi, keyboardPanelHtml } from '../audio/pckeys.js';
 import { sustain } from '../audio/sustain.js';
+import { midimap } from '../audio/midimap.js';
 import { encodeMidi, download } from '../audio/export.js';
 import { blankLesson, finalizeLesson } from '../shared/lesson.js';
 import { esc } from './library.js';
@@ -154,6 +155,7 @@ export async function renderFreePlay(view) {
   document.addEventListener('fullscreenchange', onFs);
 
   const onVol = (e) => { S.volume = e.detail; }; addEventListener('pianista:volume', onVol); // MIDI volume knob
+  const unMap = midimap.register({ record: () => $('recb').click(), stop: () => (rec ? recStop() : stopPlayback()), playpause: () => $('tplay')?.click(), playback: () => $('tplay')?.click() });
   let last = performance.now(), raf;
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; stage.draw(dt);
@@ -164,5 +166,5 @@ export async function renderFreePlay(view) {
   bindSoundPicker(view.querySelector('.soundpick'));
   window.__pianista = { stage, mic, synth, noteOn, noteOff }; // debugging / tests
 
-  return () => { removeEventListener('pianista:volume', onVol); cancelAnimationFrame(raf); mic.stop(); stopPlayback(); recStop(); holds.forEach((h) => h.release()); unKeys(); unMidi(); unSus(); sustain.reset(); document.removeEventListener('fullscreenchange', onFs); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  return () => { unMap(); removeEventListener('pianista:volume', onVol); cancelAnimationFrame(raf); mic.stop(); stopPlayback(); recStop(); holds.forEach((h) => h.release()); unKeys(); unMidi(); unSus(); sustain.reset(); document.removeEventListener('fullscreenchange', onFs); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
 }

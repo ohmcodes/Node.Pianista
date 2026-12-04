@@ -6,6 +6,7 @@
 import { store } from '../ui/store.js';
 import { sustain } from './sustain.js';
 import { synth } from './shared.js';
+import { midimap, openMapDialog } from './midimap.js';
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 const ROWS = [['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM'], ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ'], ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU']];
@@ -34,8 +35,7 @@ export function bindComputerKeyboard(cb, { base = 48, layout = getLayout, pedal 
     if (e.ctrlKey || e.metaKey || e.altKey || typing()) return;
     if (pedal && e.code === 'Space') { e.preventDefault(); sustain.set(true, 'kbd'); return; } // Space = sustain pedal (free play)
     if (e.code === 'Backslash' && !e.repeat) { // hotkey: auto sustain on / off (no pedal needed)
-      const next = sustain.mode === 'auto' ? 'hold' : 'auto'; store.setSetting('sustainMode', next); sustain.setMode(next); document.querySelectorAll('.kb-sus').forEach((s) => { s.value = next; });
-      toast(next === 'auto' ? 'Auto sustain ON  (press Backslash again to turn off)' : 'Auto sustain OFF  (pedal mode: hold)'); e.preventDefault(); return;
+      toggleAutoSustain(); e.preventDefault(); return;
     }
     if (e.code === 'BracketRight' || e.code === 'BracketLeft') {
       oct = Math.max(12, Math.min(84, oct + (e.code === 'BracketRight' ? 12 : -12))); cb.onOctave?.(oct); toast(`Octave ${e.code === 'BracketRight' ? '▲' : '▼'}  ${describe(oct, lay())}`); e.preventDefault(); return;
@@ -54,12 +54,13 @@ export function bindComputerKeyboard(cb, { base = 48, layout = getLayout, pedal 
 /** Panel widget: layout select + live octave readout. Place keyboardPanelHtml() in a view, then bindKeyboardPanel(root, callbacks). */
 export const keyboardPanelHtml = () => `<div class="kbpanel"><label>PC keys <select class="kb-layout"><option value="rows">3 rows: low / mid / high</option><option value="piano">2 rows with black keys</option></select></label>
   <label title="Auto: notes ring a moment after you let go, no pedal needed (hotkey: Backslash key). Hold: pedal works while pressed. Toggle: press once = on, again = off. Off: notes stay short even if you hold the key."><span>Sustain</span> <select class="kb-sus"><option value="hold">Pedal: hold</option><option value="auto">Auto sustain (no pedal)</option><option value="toggle">Pedal: toggle</option><option value="off">Off (short notes)</option></select></label>
-  <small class="muted kb-oct"></small><small class="muted">[ ] = octave down / up · Backslash = auto sustain on/off</small><small class="muted kb-midi"></small></div>`;
+  <small class="muted kb-oct"></small><small class="muted">[ ] = octave down / up · Backslash = auto sustain on/off</small><small class="muted kb-midi"></small><button type="button" class="kb-map" title="Bind keys, pads or knobs of your MIDI device to Record, Play, Stop, Volume…">MIDI hotkeys…</button></div>`;
 
 export function bindKeyboardPanel(root, cb, { base = 48, pedal = false } = {}) {
   const sel = root.querySelector('.kb-layout'), oct = root.querySelector('.kb-oct'); sel.value = getLayout();
   let unbind; const paint = () => { oct.textContent = describe(unbind?.octave?.() ?? base, sel.value); };
   unbind = bindComputerKeyboard({ ...cb, onOctave: (o) => { cb.onOctave?.(o); paint(); } }, { base, layout: () => sel.value, pedal });
+  root.querySelector('.kb-map').onclick = openMapDialog;
   const sus = root.querySelector('.kb-sus'); sus.value = sustain.mode; sus.onchange = () => { store.setSetting('sustainMode', sus.value); sustain.setMode(sus.value); toast('Sustain: ' + sus.options[sus.selectedIndex].text); };
   sel.onchange = () => { store.setSetting('kbLayout', sel.value); paint(); toast(describe(unbind.octave(), sel.value)); }; paint();
   return unbind;
@@ -74,10 +75,16 @@ function setVolume(v) {
   const now = performance.now(); if (now - volToast > 400) { volToast = now; toast(`Volume ${Math.round(v * 100)}%`); }
 }
 
+export function toggleAutoSustain() {
+  const next = sustain.mode === 'auto' ? 'hold' : 'auto'; store.setSetting('sustainMode', next); sustain.setMode(next); document.querySelectorAll('.kb-sus').forEach((s) => { s.value = next; });
+  toast(next === 'auto' ? 'Auto sustain ON  (press Backslash again to turn off)' : 'Auto sustain OFF  (pedal mode: hold)');
+}
+midimap.register({ volume: setVolume, autoSustain: toggleAutoSustain }); // available on every screen
+
 /** Web MIDI input (USB / Bluetooth keyboards; Chrome, Edge, Android). Hot-plug aware. @returns unbind(). */
 export function bindMidi(cb, onStatus = () => {}) {
   let access = null, dead = false;
-  const hook = () => { const names = []; access?.inputs.forEach((i) => { names.push(i.name); i.onmidimessage = (e) => { const [s, d1, d2] = e.data; const k = s & 0xf0; if (k === 0xb0 && d1 === 7) setVolume(d2 / 127); else if (k === 0xb0 && d1 === 64) sustain.set(d2 >= 64, 'midi'); else if (k === 0x90 && d2 > 0) cb.onDown(d1, d2 / 127); else if (k === 0x80 || (k === 0x90 && d2 === 0)) cb.onUp(d1); }; }); onStatus(names); };
+  const hook = () => { const names = []; access?.inputs.forEach((i) => { names.push(i.name); i.onmidimessage = (e) => { if (midimap.handle(e.data)) return; const [s, d1, d2] = e.data; const k = s & 0xf0; if (k === 0xb0 && d1 === 7) setVolume(d2 / 127); else if (k === 0xb0 && d1 === 64) sustain.set(d2 >= 64, 'midi'); else if (k === 0x90 && d2 > 0) cb.onDown(d1, d2 / 127); else if (k === 0x80 || (k === 0x90 && d2 === 0)) cb.onUp(d1); }; }); onStatus(names); };
   if (navigator.requestMIDIAccess) navigator.requestMIDIAccess().then((a) => { if (dead) return; access = a; a.onstatechange = hook; hook(); }).catch(() => onStatus([]));
   else onStatus(null);
   return () => { dead = true; sustain.set(false, 'midi'); access?.inputs.forEach((i) => { i.onmidimessage = null; }); if (access) access.onstatechange = null; };

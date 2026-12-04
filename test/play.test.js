@@ -65,3 +65,15 @@ test('strict chords: keys pressed seconds apart do not count, together they do',
   assert.equal(p.events.filter((e) => e.state === 'hit').length, 0, 'sequential presses are not a chord');
   p.noteOn(60, 'held'); assert.equal(p.events.filter((e) => e.state === 'hit').length, 2, 're-pressing together completes it');
 });
+
+test('midi hotkeys: learn binds a pad, handler fires, bound note is consumed, CC buttons edge-trigger', async () => {
+  globalThis.localStorage ??= { getItem: () => null, setItem() {} };
+  const { midimap } = await import('../public/js/audio/midimap.js');
+  let hits = 0, vol = -1; midimap.register({ record: () => hits++, volume: (v) => { vol = v; } });
+  midimap.learn('record', () => {}); assert.equal(midimap.handle([0x90, 36, 100]), true);
+  assert.equal(midimap.handle([0x90, 36, 100]), true); assert.equal(hits, 1);
+  assert.equal(midimap.handle([0x80, 36, 0]), true);
+  assert.equal(midimap.handle([0x90, 60, 100]), false, 'unbound keys still play');
+  midimap.handle([0xb0, 7, 127]); assert.equal(vol, 1);
+  midimap.set('record', { t: 'c', n: 20 }); midimap.handle([0xb0, 20, 127]); midimap.handle([0xb0, 20, 127]); midimap.handle([0xb0, 20, 0]); midimap.handle([0xb0, 20, 127]); assert.equal(hits, 3);
+});
