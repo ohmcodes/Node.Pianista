@@ -8,7 +8,7 @@ import { midimap, cycleSelect, setRange01 } from '../audio/midimap.js';
 import { finalizeLesson, blankLesson } from '../shared/lesson.js';
 import { store } from './store.js';
 import { RANGES } from '../editor/roll.js';
-import { bindKeyboardPanel, bindMidi, keyboardPanelHtml } from '../audio/pckeys.js';
+import { bindKeyboardPanel, bindMidi, keyboardPanelHtml, toast } from '../audio/pckeys.js';
 import { esc } from './library.js';
 
 const COLORS = ['#38bdf8', '#f59e0b', '#34d399', '#fb7185', '#a78bfa', '#fbbf24'];
@@ -120,7 +120,7 @@ export async function renderCompose(view, id) {
   const stopRec = () => recorder.stop();
   $('rec').onclick = async () => {
     if (recorder.active) return stopRec(); if (player) stop();
-    try { await recorder.start($('src').value); } catch (e) { msg('Recording error: ' + e.message + ($('src').value === 'mic' ? ' (the mic needs https:// or localhost)' : '')); }
+    try { const sf = await import('../audio/sf.js'); await sf.ready(); toast('Recording with: ' + await sf.soundLabel()); await recorder.start($('src').value); } catch (e) { msg('Recording error: ' + e.message + ($('src').value === 'mic' ? ' (the mic needs https:// or localhost)' : '')); }
   };
 
   // PC keyboard + MIDI keyboard: always audition on the selected track's instrument; while recording they are captured

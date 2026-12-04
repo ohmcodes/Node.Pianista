@@ -12,6 +12,7 @@ import { renderProfile } from './ui/profile.js';
 import { renderFreePlay } from './ui/freeplay.js';
 import { sustain } from './audio/sustain.js';
 import { startMidiHub } from './audio/pckeys.js';
+import { synth } from './audio/shared.js';
 import { openMapDialog } from './audio/midimap.js';
 import { initWakeLock } from './ui/wake.js';
 initWakeLock();
@@ -53,6 +54,7 @@ paintAccent();
 const susBadge = Object.assign(document.createElement('div'), { id: 'sustainBadge', className: 'sustainbadge', hidden: true, role: 'status', textContent: '🦶 Sustain' });
 sustain.setMode(store.get().settings.sustainMode); document.body.append(susBadge); const paintSus = () => { susBadge.hidden = !sustain.active; susBadge.textContent = sustain.on ? '🦶 Sustain' : '🦶 Auto sustain'; }; sustain.subscribe(paintSus); paintSus();
 
+{ const st = store.get().settings; synth.setTremolo(st.tremoloDepth || 0, st.tremoloRate || 5.5); } // saved tremolo
 // MIDI hotkeys work on every screen: the header button opens the mapper (and connects MIDI); once used, MIDI reconnects on every visit
 document.getElementById('midiBtn').onclick = () => { startMidiHub(); openMapDialog(); };
 if (store.get().settings.midiSeen) startMidiHub();

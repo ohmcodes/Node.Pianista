@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Fix: **volume did almost nothing** (the master volume sat before the compressor, which squashed the level back up). The volume now sits after the compressor, so the slider and the MIDI volume knob really change loudness on every screen.
+- **Tremolo** effect (pulsing volume, depth + speed sliders in the Sound box on every screen, remembered) and two MIDI knob actions "Tremolo depth" / "Tremolo speed" - bind your keyboard's "live transpose" knob to Tremolo if that is what it is meant to do.
+- Sustain: when the pedal is released in Auto sustain mode the notes still get their short auto tail instead of being cut.
+- Recording (Create / Compose) waits for a SoundFont that is still loading and announces which sound it records with, so it never starts on the built-in piano by accident.
 - **MIDI hotkeys on every screen**: one global MIDI connection (hotkeys work on the Library, Game, Help… too) and a **🎛 header button** that opens the mapper anywhere; it shows the last MIDI message so you can see what each control sends. Bindings you make for a screen's actions are saved and work on that screen.
 - 37 bindable actions: transport (record, play/pause, stop, restart, listen, play back), **loop set L / set R / clear**, previous/next **track** and **sound (patch)**, knobs for **volume, speed, zoom, vertical zoom**, **octave** and **live transpose** (up/down knob, endless encoder or buttons; applies to every MIDI note), sustain pedal button, auto sustain, **attack / decay / release / filter cutoff / resonance** (SoundFont sounds, via standard MIDI controllers), and mode / hands / effect / background / keyboard size / mic toggles.
 - Fix: **sliders could not reach min / max** (the generic input style gave every range slider 10 px side padding and a border, so the ends were dead zones); sliders now use the full track and the accent color.

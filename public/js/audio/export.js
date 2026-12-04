@@ -66,13 +66,13 @@ export function download(blob, name) {
 /** Export through the live synth (needed for SoundFont banks, which cannot render offline): plays the project in real time and records it. */
 export async function captureProject(project, synth, onTick = () => {}) {
   synth.init(); await synth.resume();
-  const ctx = synth.ctx, dest = ctx.createMediaStreamDestination(); synth.master.connect(dest);
+  const ctx = synth.ctx, dest = ctx.createMediaStreamDestination(); synth.vol.connect(dest);
   const rec = new MediaRecorder(dest.stream); const chunks = []; rec.ondataavailable = (e) => chunks.push(e.data);
   const total = (Math.max(0, ...project.tracks.flatMap((t) => t.notes.map((n) => n.t + n.d))) * 60) / project.bpm + 2.5;
   const done = new Promise((r) => { rec.onstop = r; }); rec.start();
   const player = playLesson(synth, project, 0); const t0 = performance.now();
   await new Promise((res) => { const iv = setInterval(() => { const left = Math.max(0, total - (performance.now() - t0) / 1000); onTick(Math.ceil(left)); if (left <= 0) { clearInterval(iv); res(); } }, 500); });
-  player.stop(); rec.stop(); await done; synth.master.disconnect(dest);
+  player.stop(); rec.stop(); await done; synth.vol.disconnect(dest);
   const ab = await new Blob(chunks).arrayBuffer();
   return new OfflineAudioContext(2, 1, 44100).decodeAudioData(ab);
 }

@@ -8,7 +8,7 @@ import { store } from './store.js';
 import { RANGES } from '../editor/roll.js';
 import { Recorder } from '../audio/recorder.js';
 import { midimap, cycleSelect, setRange01 } from '../audio/midimap.js';
-import { bindKeyboardPanel, bindMidi, keyboardPanelHtml } from '../audio/pckeys.js';
+import { bindKeyboardPanel, bindMidi, keyboardPanelHtml, toast } from '../audio/pckeys.js';
 import { api, auth } from '../api.js';
 import { allItems, loadSheet, esc } from './library.js';
 
@@ -140,7 +140,7 @@ export async function renderEditor(view, id) {
   });
   $('rec').onclick = async () => {
     if (recorder.active) { recorder.stop(); return; } if (player) stop();
-    try { await recorder.start($('src').value); } catch (e) { msg('Recording error: ' + e.message + ($('src').value === 'mic' ? ' (the mic needs https:// or localhost)' : '')); }
+    try { const sf = await import('../audio/sf.js'); await sf.ready(); toast('Recording with: ' + await sf.soundLabel()); await recorder.start($('src').value); } catch (e) { msg('Recording error: ' + e.message + ($('src').value === 'mic' ? ' (the mic needs https:// or localhost)' : '')); }
   };
 
   // preview playback with moving playhead

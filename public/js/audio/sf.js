@@ -84,4 +84,7 @@ export async function setSound(id, onStatus = () => {}) {
 /** Send a MIDI controller (0..1 mapped to 0..127) to every instrument channel of the SoundFont engine. false = no SoundFont engine active. */
 export function controlChange(cc, v01) { if (!engine || !synth.engine) return false; const val = Math.round(Math.min(1, Math.max(0, v01)) * 127); for (const [ch] of Object.values(CHANNELS)) engine.ws.controllerChange(ch, cc, val); return true; }
 
+/** Resolves when any SoundFont that is loading right now is ready (so recording never starts on the built-in piano by accident). */
+export const ready = () => (loading ? loading.catch(() => {}) : Promise.resolve());
+export async function soundLabel() { const id = currentSound(); if (!synth.engine || id === 'builtin') return 'Built-in piano'; if (id.startsWith('user:')) return id.slice(5); return (await manifest()).find((b) => b.id === id)?.name || id; }
 export const currentSound = () => store.get().settings.soundBank || 'builtin';

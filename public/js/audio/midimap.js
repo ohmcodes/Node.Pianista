@@ -5,7 +5,7 @@
 // step (endless encoder or up/down knob: fires -1 / +1 per detent; absolute knobs are turned into steps).
 import { store } from '../ui/store.js';
 
-export const GROUPS = ['Transport', 'Loop', 'Tracks & sounds', 'Knobs & sliders', 'Octave & transpose', 'Sound shaping (SoundFont)', 'Looks & modes'];
+export const GROUPS = ['Transport', 'Loop', 'Tracks & sounds', 'Knobs & sliders', 'Octave & transpose', 'Sound shaping & effects', 'Looks & modes'];
 export const ACTIONS = {
   record: ['Transport', 'Record / stop recording', 'btn'], playpause: ['Transport', 'Play / pause', 'btn'], stop: ['Transport', 'Stop', 'btn'],
   restart: ['Transport', 'Restart', 'btn'], listen: ['Transport', 'Listen (play the sheet)', 'btn'], playback: ['Transport', 'Play back my recording', 'btn'],
@@ -19,8 +19,9 @@ export const ACTIONS = {
   transposeUp: ['Octave & transpose', 'Transpose up (button)', 'btn'], transposeDown: ['Octave & transpose', 'Transpose down (button)', 'btn'],
   shiftReset: ['Octave & transpose', 'Reset octave and transpose', 'btn'],
   pedal: ['Octave & transpose', 'Sustain pedal (button, hold)', 'hold'], autoSustain: ['Octave & transpose', 'Auto sustain on / off', 'btn'],
-  attack: ['Sound shaping (SoundFont)', 'Attack', 'cont'], decay: ['Sound shaping (SoundFont)', 'Decay', 'cont'], release: ['Sound shaping (SoundFont)', 'Release', 'cont'],
-  cutoff: ['Sound shaping (SoundFont)', 'Filter cutoff (brightness)', 'cont'], resonance: ['Sound shaping (SoundFont)', 'Filter resonance', 'cont'],
+  tremolo: ['Sound shaping & effects', 'Tremolo depth (knob)', 'cont'], tremoloRate: ['Sound shaping & effects', 'Tremolo speed (knob)', 'cont'],
+  attack: ['Sound shaping & effects', 'Attack', 'cont'], decay: ['Sound shaping & effects', 'Decay', 'cont'], release: ['Sound shaping & effects', 'Release', 'cont'],
+  cutoff: ['Sound shaping & effects', 'Filter cutoff (brightness)', 'cont'], resonance: ['Sound shaping & effects', 'Filter resonance', 'cont'],
   modeToggle: ['Looks & modes', 'Wait / Play-along mode', 'btn'], handsNext: ['Looks & modes', 'Next hands (both / right / left)', 'btn'],
   fxNext: ['Looks & modes', 'Next hit effect', 'btn'], bgNext: ['Looks & modes', 'Next background', 'btn'],
   sizeNext: ['Looks & modes', 'Next keyboard size (Free play)', 'btn'], micToggle: ['Looks & modes', 'Microphone on / off', 'btn'],

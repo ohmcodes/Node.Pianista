@@ -1,14 +1,22 @@
 import { manifest, setSound, currentSound, userBanks, saveUserBank, deleteUserBank } from '../audio/sf.js';
 import { esc } from './library.js';
 import { api } from '../api.js';
+import { store as store0 } from './store.js';
+import { synth } from '../audio/shared.js';
 
 /** HTML for the sound selector (place anywhere), then call bindSoundPicker(root). */
 export const soundPickerHtml = () => `<div class="soundpick"><label>Sound <select class="sf-select"><option value="builtin">Built-in piano</option></select></label>
   <div class="row"><button class="sf-add" type="button">Add .sf2</button><button class="sf-more" type="button" hidden>Get more sounds</button><button class="sf-del" type="button" hidden>Remove</button><small class="muted sf-msg"></small></div>
   <div class="sf-store" hidden></div>
-  <small class="muted sf-info"></small></div>`;
+  <small class="muted sf-info"></small>
+  <label title="Tremolo: the volume pulses like an electric piano. 0 = off.">Tremolo <input class="tr-depth" type="range" min="0" max="100" step="1"></label>
+  <label title="How fast the tremolo pulses">Tremolo speed <input class="tr-rate" type="range" min="10" max="120" step="1"></label></div>`;
 
 export async function bindSoundPicker(root) {
+  const dep = root.querySelector('.tr-depth'), rate = root.querySelector('.tr-rate'); // tremolo (depth %, speed in tenths of Hz)
+  const cfg = () => store0.get().settings; dep.value = Math.round((cfg().tremoloDepth || 0) * 100); rate.value = Math.round((cfg().tremoloRate || 5.5) * 10);
+  const setTrem = () => { const d = dep.value / 100, r = rate.value / 10; synth.setTremolo(d, r); store0.setSetting('tremoloDepth', d); store0.setSetting('tremoloRate', r); };
+  dep.oninput = rate.oninput = setTrem;
   const sel = root.querySelector('.sf-select'), msg = root.querySelector('.sf-msg'), info = root.querySelector('.sf-info'), del = root.querySelector('.sf-del');
   let banks = []; let mine = [];
   const fill = async (keep) => {

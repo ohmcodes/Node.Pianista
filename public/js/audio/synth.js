@@ -9,16 +9,24 @@ export class Synth {
   init() {
     if (this.master) return;
     this.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
-    this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : this.volume;
+    // sources -> master (unity) -> compressor -> tremolo -> volume -> speakers. The volume sits AFTER the compressor:
+    // before, the compressor (threshold -24 dB, ratio 12) squashed the level back up and the volume slider barely changed anything.
+    this.master = this.ctx.createGain();
     const comp = this.ctx.createDynamicsCompressor();
-    this.master.connect(comp).connect(this.ctx.destination);
+    this.trem = this.ctx.createGain(); this.vol = this.ctx.createGain();
+    this.master.connect(comp).connect(this.trem).connect(this.vol).connect(this.ctx.destination);
+    if (!this.offline) { this.lfo = this.ctx.createOscillator(); this.lfoGain = this.ctx.createGain(); this.lfo.connect(this.lfoGain).connect(this.trem.gain); this.lfo.start(); }
+    this.applyGain(); this.applyTremolo();
   }
 
   async resume() { this.init(); if (!this.offline && this.ctx.state !== 'running') await this.ctx.resume(); }
   setVolume(v) { this.volume = v; this.applyGain(); }
   /** Hard mute for 'hear only my own piano': silences every sound the app makes. */
   setMuted(m) { this.muted = !!m; this.applyGain(); }
-  applyGain() { if (this.master) this.master.gain.value = this.muted ? 0 : this.volume; }
+  applyGain() { if (this.vol) this.vol.gain.value = this.muted ? 0 : this.volume; }
+  /** Tremolo (the pulsing volume effect): depth 0..1, rate in Hz. Works for the built-in and SoundFont sounds. */
+  setTremolo(depth, rate = this.tremRate ?? 5.5) { this.tremDepth = Math.min(1, Math.max(0, depth)); this.tremRate = rate; this.applyTremolo(); }
+  applyTremolo() { if (!this.lfo) return; const d = this.tremDepth || 0; this.trem.gain.value = 1 - d / 2; this.lfoGain.gain.value = d / 2; this.lfo.frequency.value = this.tremRate || 5.5; }
   setEngine(engine) { this.engine = engine; } // engine: {noteOn(midi, vel, dur, when, instrument)}
 
   /** Play one note. when = seconds from now (or from 0 on an offline context). */
@@ -111,7 +119,7 @@ Synth.prototype.hold = function hold(midi, vel = 0.85, instrument = 'piano') {
   return { release };
 };
 const pendingReleases = new Set();
-sustain.subscribe((on) => { if (!on) for (const r of [...pendingReleases]) r(true); });
+sustain.subscribe((on) => { if (!on) for (const r of [...pendingReleases]) r(false); }); // pedal up: in auto mode the notes still get their short tail
 Synth.prototype.holdRaw = function holdRaw(midi, vel = 0.85, instrument = 'piano') {
   this.init(); if (!this.offline && this.ctx.state !== 'running') this.ctx.resume();
   if (this.engine?.hold) return this.engine.hold(midi, vel, instrument);

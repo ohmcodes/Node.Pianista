@@ -85,6 +85,14 @@ export const midiShift = { octave: 0, transpose: 0 };
 const shiftText = () => `Octave ${midiShift.octave >= 0 ? '+' : ''}${midiShift.octave} · Transpose ${midiShift.transpose >= 0 ? '+' : ''}${midiShift.transpose}`;
 const shiftBy = (key, d, lim) => { midiShift[key] = Math.max(-lim, Math.min(lim, midiShift[key] + d)); toast(shiftText()); };
 
+let tremToast = 0;
+/** Tremolo knobs: depth (0..1) and speed (Hz). Moves any visible Tremolo sliders and remembers the values. */
+function setTremolo(depth, rate) {
+  const d = depth ?? synth.tremDepth ?? 0, r = rate ?? synth.tremRate ?? 5.5; synth.setTremolo(d, r); store.setSetting('tremoloDepth', d); store.setSetting('tremoloRate', r);
+  document.querySelectorAll('.tr-depth').forEach((el) => { el.value = Math.round(d * 100); }); document.querySelectorAll('.tr-rate').forEach((el) => { el.value = Math.round(r * 10); });
+  const now = performance.now(); if (now - tremToast > 400) { tremToast = now; toast(depth != null ? `Tremolo ${Math.round(d * 100)}%` : `Tremolo speed ${r.toFixed(1)} Hz`); }
+}
+
 /** Previous / next sound (SoundFont patch) from anywhere. */
 async function cycleSound(dir) {
   const sf = await import('./sf.js'); const banks = await sf.manifest(), mine = await sf.userBanks();
@@ -104,7 +112,7 @@ midimap.register({
   octave: (d) => shiftBy('octave', d, 4), transpose: (d) => shiftBy('transpose', d, 12),
   octaveUp: () => shiftBy('octave', 1, 4), octaveDown: () => shiftBy('octave', -1, 4), transposeUp: () => shiftBy('transpose', 1, 12), transposeDown: () => shiftBy('transpose', -1, 12),
   shiftReset: () => { midiShift.octave = 0; midiShift.transpose = 0; toast('Octave and transpose reset'); },
-  pedal: (on) => sustain.set(!!on, 'midi'), soundPrev: () => cycleSound(-1), soundNext: () => cycleSound(1),
+  tremolo: (v) => setTremolo(v, null), tremoloRate: (v) => setTremolo(null, 1 + v * 11), pedal: (on) => sustain.set(!!on, 'midi'), soundPrev: () => cycleSound(-1), soundNext: () => cycleSound(1),
   attack: shaper('Attack', 73), decay: shaper('Decay', 75), release: shaper('Release', 72), cutoff: shaper('Cutoff', 74), resonance: shaper('Resonance', 71),
 }); // always available, on every screen
 
