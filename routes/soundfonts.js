@@ -9,14 +9,14 @@ const who = (req) => userFromToken(/^Bearer (.+)$/.exec(req.headers.authorizatio
 
 // Who may make the server download a bank: SOUNDFONT_INSTALL=users (default: any signed-in user, big banks included),
 // admin (admins only) or off.
-const mode = () => String(process.env.SOUNDFONT_INSTALL || 'users').toLowerCase();
+const mode = () => { const m = String(process.env.SOUNDFONT_INSTALL || 'users').trim().toLowerCase(); return m === 'user' || m === 'all' || m === 'on' || m === '' ? 'users' : m; }; // forgiving: user/all/on = users
 const allowed = (user, bank) => !!user && mode() !== 'off' && (isAdmin(user) || (mode() === 'users' && !!bank));
 
 // Public: what can be installed on this server and what already is.
 soundfontsRouter.get('/soundfonts/catalog', (req, res) => {
   const user = who(req);
   res.json({
-    signedIn: !!user, job: jobStatus(),
+    signedIn: !!user, mode: mode(), job: jobStatus(),
     banks: catalog().map((b) => ({ id: b.id, name: b.name, kind: b.kind, big: !!b.big, canInstall: allowed(user, b), bytes: b.bytes || null, license: b.license, attribution: b.attribution, source: b.source, installed: isInstalled(b.id) })),
   });
 });
