@@ -19,6 +19,21 @@ export async function manifest() {
   try { const r = await fetch(`${API_BASE}/soundfonts/manifest.json`, { cache: 'no-cache' }); return r.ok ? (await r.json()).banks : []; } catch { return []; }
 }
 
+// Downloaded banks are kept on this device (Cache Storage) so switching sounds never downloads them twice.
+const memBanks = new Map();
+async function fetchBank(b, onStatus) {
+  const url = `${API_BASE}/soundfonts/${b.file}`, key = `${url}#${b.size || 0}`;
+  if (memBanks.has(key)) return memBanks.get(key);
+  let cache = null; try { cache = await caches.open('pianista-soundfonts'); } catch { /* no Cache Storage (private mode / http) */ }
+  const hit = cache && await cache.match(key);
+  if (hit) { onStatus(`Loading ${b.name} from this device…`); const buf = await hit.arrayBuffer(); memBanks.set(key, buf); return buf; }
+  onStatus(`Downloading ${b.name} (${(b.size / 1e6).toFixed(0)} MB, only the first time)…`);
+  const res = await fetch(url); if (!res.ok) throw new Error(`Download failed (${res.status})`);
+  const buf = await res.arrayBuffer();
+  if (cache && (!b.size || buf.byteLength === b.size)) { try { await cache.put(key, new Response(buf)); } catch { /* quota */ } } // never cache a truncated / LFS-stub file
+  memBanks.set(key, buf); return buf;
+}
+
 class Engine {
   constructor(ws, ctx) { this.ws = ws; this.ctx = ctx; this.ready = false; }
   channel(instrument) { return (CHANNELS[instrument] || CHANNELS.piano)[0]; }
@@ -54,8 +69,7 @@ export async function setSound(id, onStatus = () => {}) {
       if (id.startsWith('user:')) { onStatus('Loading your SoundFont…'); buf = await readUserBank(id.slice(5)); if (!buf) throw new Error('Saved SoundFont not found'); }
       else {
         const b = (await manifest()).find((x) => x.id === id); if (!b) throw new Error('Unknown SoundFont (run: npm run soundfonts)');
-        onStatus(`Downloading ${b.name} (${(b.size / 1e6).toFixed(0)} MB, cached after the first time)…`); program = b.program || 0;
-        buf = await (await fetch(`${API_BASE}/soundfonts/${b.file}`)).arrayBuffer();
+        program = b.program || 0; buf = await fetchBank(b, onStatus);
       }
       onStatus('Preparing instruments…');
       await eng.ws.soundBankManager.addSoundBank(buf, 'main'); // same id replaces the previous bank

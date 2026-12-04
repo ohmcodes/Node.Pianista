@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- SoundFonts: a downloaded bank is kept on the device (Cache Storage, plus memory) and re-used when you switch sounds back and forth; it is only downloaded once (truncated / Git-LFS-stub files are never cached).
 - Player: chords are strict by default again: all keys of a chord must be struck together (within 0.5 s), keys pressed one after another no longer add up. The one-key shortcut is now an optional "Chord cheat (1 key)" checkbox, off by default.
 - Server startup removes Git LFS stub SoundFonts and downloads the missing (non-big) banks itself (`SOUNDFONT_AUTOINSTALL=0` to disable), so a volume seeded without `git lfs pull` heals on restart.
 - Sustain: new **Auto sustain** mode for keyboards without a pedal (released keys ring ~1.5 s; a real MIDI pedal still adds to it) with the **Backslash** hotkey to switch it on/off on any screen. The stage pill / badge shows "AUTO SUSTAIN" while the mode is on.
