@@ -5,6 +5,7 @@
 // [ and ] shift every row one octave down / up; the current octave is announced on screen.
 import { store } from '../ui/store.js';
 import { sustain } from './sustain.js';
+import { synth } from './shared.js';
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 const ROWS = [['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM'], ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ'], ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU']];
@@ -64,10 +65,19 @@ export function bindKeyboardPanel(root, cb, { base = 48, pedal = false } = {}) {
   return unbind;
 }
 
+let volToast = 0;
+/** MIDI volume (CC7, a knob or fader on the keyboard): sets the app volume everywhere and moves any visible Volume slider. */
+function setVolume(v) {
+  synth.setVolume(v); store.setSetting('volume', v);
+  document.querySelectorAll('input#volume').forEach((el) => { el.value = v; });
+  dispatchEvent(new CustomEvent('pianista:volume', { detail: v }));
+  const now = performance.now(); if (now - volToast > 400) { volToast = now; toast(`Volume ${Math.round(v * 100)}%`); }
+}
+
 /** Web MIDI input (USB / Bluetooth keyboards; Chrome, Edge, Android). Hot-plug aware. @returns unbind(). */
 export function bindMidi(cb, onStatus = () => {}) {
   let access = null, dead = false;
-  const hook = () => { const names = []; access?.inputs.forEach((i) => { names.push(i.name); i.onmidimessage = (e) => { const [s, d1, d2] = e.data; const k = s & 0xf0; if (k === 0xb0 && d1 === 64) sustain.set(d2 >= 64, 'midi'); else if (k === 0x90 && d2 > 0) cb.onDown(d1, d2 / 127); else if (k === 0x80 || (k === 0x90 && d2 === 0)) cb.onUp(d1); }; }); onStatus(names); };
+  const hook = () => { const names = []; access?.inputs.forEach((i) => { names.push(i.name); i.onmidimessage = (e) => { const [s, d1, d2] = e.data; const k = s & 0xf0; if (k === 0xb0 && d1 === 7) setVolume(d2 / 127); else if (k === 0xb0 && d1 === 64) sustain.set(d2 >= 64, 'midi'); else if (k === 0x90 && d2 > 0) cb.onDown(d1, d2 / 127); else if (k === 0x80 || (k === 0x90 && d2 === 0)) cb.onUp(d1); }; }); onStatus(names); };
   if (navigator.requestMIDIAccess) navigator.requestMIDIAccess().then((a) => { if (dead) return; access = a; a.onstatechange = hook; hook(); }).catch(() => onStatus([]));
   else onStatus(null);
   return () => { dead = true; sustain.set(false, 'midi'); access?.inputs.forEach((i) => { i.onmidimessage = null; }); if (access) access.onstatechange = null; };

@@ -198,13 +198,14 @@ export async function renderPlayer(view, id, opts = {}) {
   };
   loadComments();
 
+  const onVol = (e) => { S.volume = e.detail; }; addEventListener('pianista:volume', onVol); // MIDI volume knob
   let last = performance.now(), raf;
   const frame = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; player.update(dt); stage.draw(dt); hud(); raf = requestAnimationFrame(frame); };
   raf = requestAnimationFrame(frame);
   bindSoundPicker(view.querySelector('.soundpick'));
   window.__pianista = { player, stage, mic, synth }; // debugging / tests
 
-  return () => { cancelAnimationFrame(raf); mic.stop(); player.pause(); document.removeEventListener('fullscreenchange', onFs); holds.forEach((h) => h.release()); unKeys(); unMidi(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  return () => { removeEventListener('pianista:volume', onVol); cancelAnimationFrame(raf); mic.stop(); player.pause(); document.removeEventListener('fullscreenchange', onFs); holds.forEach((h) => h.release()); unKeys(); unMidi(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
 }
 
 /** Submit a challenge score (signed-in users) and show the sheet leaderboard under the result. */

@@ -19,6 +19,9 @@ A MIDI sustain pedal keeps notes ringing and a yellow **Sustain** badge shows wh
 
 Choose the **Sustain** mode in the Keys box: **auto** (no pedal needed: notes ring a moment after you let go; press the **Backslash** key to switch it on/off on any screen), **hold** (pedal works while pressed), **toggle** (press once = on, again = off) or **Off** (notes stay short even if you hold the key).
 
+## MIDI volume
+The volume knob or fader on your MIDI keyboard (controller 7) changes the app volume everywhere.
+
 ## Chords (Play screen)
 Chords must be played together (all keys within half a second). Beginners can tick **Chord cheat (1 key)**: press just one of them and the whole chord counts; the other notes sound by themselves. Leave it unticked for strict chords (default). Wrong keys never take points away. Challenges always use strict rules.
 

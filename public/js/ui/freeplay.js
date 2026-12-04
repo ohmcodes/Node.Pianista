@@ -153,6 +153,7 @@ export async function renderFreePlay(view) {
   const onFs = () => { if (!document.fullscreenElement) pl.classList.remove('pseudo'); setTimeout(() => stage.resize(), 100); };
   document.addEventListener('fullscreenchange', onFs);
 
+  const onVol = (e) => { S.volume = e.detail; }; addEventListener('pianista:volume', onVol); // MIDI volume knob
   let last = performance.now(), raf;
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; stage.draw(dt);
@@ -163,5 +164,5 @@ export async function renderFreePlay(view) {
   bindSoundPicker(view.querySelector('.soundpick'));
   window.__pianista = { stage, mic, synth, noteOn, noteOff }; // debugging / tests
 
-  return () => { cancelAnimationFrame(raf); mic.stop(); stopPlayback(); recStop(); holds.forEach((h) => h.release()); unKeys(); unMidi(); unSus(); sustain.reset(); document.removeEventListener('fullscreenchange', onFs); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  return () => { removeEventListener('pianista:volume', onVol); cancelAnimationFrame(raf); mic.stop(); stopPlayback(); recStop(); holds.forEach((h) => h.release()); unKeys(); unMidi(); unSus(); sustain.reset(); document.removeEventListener('fullscreenchange', onFs); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
 }
