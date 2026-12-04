@@ -1,16 +1,23 @@
 import { manifest, setSound, currentSound, userBanks, saveUserBank, deleteUserBank } from '../audio/sf.js';
 import { esc } from './library.js';
+import { api } from '../api.js';
 
 /** HTML for the sound selector (place anywhere), then call bindSoundPicker(root). */
 export const soundPickerHtml = () => `<div class="soundpick"><label>Sound <select class="sf-select"><option value="builtin">Built-in piano</option></select></label>
-  <div class="row"><button class="sf-add" type="button">Add .sf2</button><button class="sf-del" type="button" hidden>Remove</button><small class="muted sf-msg"></small></div>
+  <div class="row"><button class="sf-add" type="button">Add .sf2</button><button class="sf-more" type="button" hidden>Get more sounds</button><button class="sf-del" type="button" hidden>Remove</button><small class="muted sf-msg"></small></div>
+  <div class="sf-store" hidden></div>
   <small class="muted sf-info"></small></div>`;
 
 export async function bindSoundPicker(root) {
   const sel = root.querySelector('.sf-select'), msg = root.querySelector('.sf-msg'), info = root.querySelector('.sf-info'), del = root.querySelector('.sf-del');
-  const banks = await manifest(); const mine = await userBanks();
-  sel.innerHTML = '<option value="builtin">Built-in piano</option>' +
-    banks.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('') + mine.map((n) => `<option value="user:${esc(n)}">★ ${esc(n)}</option>`).join('');
+  let banks = []; let mine = [];
+  const fill = async (keep) => {
+    banks = await manifest(); mine = await userBanks();
+    sel.innerHTML = '<option value="builtin">Built-in piano</option>' +
+      banks.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('') + mine.map((n) => `<option value="user:${esc(n)}">★ ${esc(n)}</option>`).join('');
+    if (keep && [...sel.options].some((o) => o.value === keep)) sel.value = keep;
+  };
+  await fill();
   const show = () => {
     const b = banks.find((x) => x.id === sel.value); del.hidden = !sel.value.startsWith('user:');
     info.innerHTML = b ? `${esc(b.license)} · ${esc(b.attribution)} · <a href="${esc(b.source)}" target="_blank" rel="noopener">source</a>` : sel.value.startsWith('user:') ? 'Your own SoundFont (stays on this device).' : banks.length ? '' : 'No SoundFonts installed: run <code>npm run soundfonts</code> on the server, or add your own .sf2.';
@@ -21,6 +28,24 @@ export async function bindSoundPicker(root) {
   sel.value = [...sel.options].some((o) => o.value === currentSound()) ? currentSound() : 'builtin';
   sel.onchange = () => choose(sel.value); show();
   if (sel.value !== 'builtin') choose(sel.value); // restore last choice
+  // "Get more sounds": banks the server offers but has not installed yet. Only the admin can make the server download one.
+  const more = root.querySelector('.sf-more'), store = root.querySelector('.sf-store');
+  const mb = (b) => (b.bytes ? ` (${Math.round(b.bytes / 1e6)} MB)` : b.big ? ' (large)' : '');
+  const paint = (c) => {
+    const todo = c.banks.filter((b) => !b.installed);
+    store.innerHTML = todo.length ? todo.map((b) => `<div class="row"><span>${esc(b.name)}${mb(b)} <small class="muted">${esc(b.license)}</small></span>${c.canInstall ? `<button type="button" data-id="${esc(b.id)}">Install on server</button>` : ''}</div>`).join('') + (c.canInstall ? '' : '<small class="muted">Only the site admin can install these (sign in as admin). You can always add your own .sf2.</small>') : '<small class="muted">Every available sound is installed.</small>';
+    store.querySelectorAll('button[data-id]').forEach((btn) => { btn.onclick = () => install(btn.dataset.id); });
+  };
+  const poll = async (id) => {
+    for (;;) {
+      const c = await api('/soundfonts/catalog'); const j = c.job;
+      if (!j || j.id !== id) return; msg.textContent = `${id}: ${j.state === 'error' ? 'failed - ' + j.error : j.text + (j.state === 'running' ? ' ' + Math.round((j.pct || 0) * 100) + '%' : '')}`;
+      if (j.state !== 'running') { if (j.state === 'done') { await fill(sel.value); show(); } paint(c); return; }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  };
+  const install = async (id) => { try { store.querySelectorAll('button').forEach((x) => (x.disabled = true)); await api(`/soundfonts/install/${encodeURIComponent(id)}`, { method: 'POST' }); await poll(id); } catch (e) { msg.textContent = 'Install failed: ' + e.message; store.querySelectorAll('button').forEach((x) => (x.disabled = false)); } };
+  api('/soundfonts/catalog').then((c) => { if (c.banks.some((b) => !b.installed)) more.hidden = false; more.onclick = async () => { store.hidden = !store.hidden; if (!store.hidden) paint(await api('/soundfonts/catalog')); }; }).catch(() => {});
   root.querySelector('.sf-add').onclick = () => {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.sf2,.sf3';
     inp.onchange = async () => {

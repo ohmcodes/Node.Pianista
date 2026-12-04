@@ -6,6 +6,7 @@ import { communityRouter } from './community.js';
 import { scoresRouter } from './scores.js';
 import { omrRouter } from './omr.js';
 import { meRouter } from './me.js';
+import { soundfontsRouter } from './soundfonts.js';
 
 export function registerRoutes(app) {
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
@@ -15,6 +16,7 @@ export function registerRoutes(app) {
   app.use('/api/community', communityRouter);
   app.use('/api', omrRouter);
   app.use('/api', meRouter);
+  app.use('/api', soundfontsRouter);
   app.use('/api', scoresRouter);
   app.use('/api', socialRouter);
 }

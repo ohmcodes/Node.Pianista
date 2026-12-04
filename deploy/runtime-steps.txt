@@ -15,7 +15,7 @@ node scripts/check-assets.js
 #
 # --- optional maintenance (not needed to deploy) ---
 # node scripts/harvest/run.js          # import new free sheets now (then commit public/sheets/harvested + data/harvest-state.json)
-# node scripts/fetch-soundfonts.js     # re-download banks if the LFS copies are unavailable (add --all for the 310 MB Salamander grand)
+# node scripts/fetch-soundfonts.js     # download banks on the server (or admin: Sound picker > Get more sounds on the live site; add --all for the 310 MB Salamander grand)
 # node scripts/harvest/reclassify.js   # re-apply difficulty thresholds offline
 #
 # --- optional: read sheet PDFs / photos (OMR) ---

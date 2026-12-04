@@ -63,3 +63,6 @@ The overlay (engine/strip.js) pages two bars at a time with a sweeping playhead 
 
 ## Transcriber cleanup is per frame, and tuned by plausibility
 FFT leakage and piano overtones (2nd-6th partial) make a naive detector report 7+ simultaneous notes where a pianist plays 2-5. `cleanFrame` (shared/transcribe.js) removes a note that sits on a harmonic of a clearly louder lower note, keeps only the stronger of two adjacent semitones, and caps polyphony at 8. Defaults (`ghostDb` 6, `adjDb` 3, `maxPoly` 8) were tuned on one clip by polyphony and the visual piano-roll, NOT against ground truth: pixel-reading the lit keys of a video fails because visualizers zoom/pan the keyboard. A real benchmark needs a MIDI + matching audio pair.
+
+## SoundFonts install on the server, not from the repo
+Banks are 10-300 MB; Git LFS stubs once broke the live site (`got 'vers'`). The server can now fetch banks itself from a fixed catalog (`scripts/soundfonts.config.json`). Why: (1) only catalog ids are accepted, never a user URL, so no SSRF; (2) admin only (`ADMIN_USER_IDS`) and one job at a time, because it writes to disk and uses bandwidth; (3) browsers cannot do it themselves (no CORS on FreePats/GitHub, and .7z needs unpacking), hence bsdtar in the image. Users can still add their own .sf2 locally.

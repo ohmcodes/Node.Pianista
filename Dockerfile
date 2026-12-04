@@ -4,6 +4,8 @@
 # "Cannot find package 'dotenv'" when a container started without installing dependencies first.
 # Make sure the checkout used for the build has the Git LFS files ("git lfs pull") or the SoundFont banks will be missing.
 FROM node:24-alpine
+# bsdtar: lets the server unpack .7z/.xz SoundFont archives for the on-demand installer (Sound picker > Get more sounds)
+RUN apk add --no-cache libarchive-tools
 WORKDIR /app
 COPY . .
 ENV PORT=3019 NODE_ENV=production HTTPS=0

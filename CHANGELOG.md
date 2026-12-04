@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Live-site SoundFont installer: Sound picker > "Get more sounds" lists catalog banks not yet on the server; the admin (ADMIN_USER_IDS) clicks Install and the server downloads, unpacks and registers the bank in its soundfonts volume (no git/LFS needed). `GET /api/soundfonts/catalog`, `POST /api/soundfonts/install/:id`; `functions/soundfonts.js` is shared with `npm run soundfonts`. Dockerfile now installs `libarchive-tools` (bsdtar) for .7z/.xz archives.
 - Editor/Composer: scrub ruler along the top of the piano roll. Click or drag it to set the play-start marker; dragging during playback jumps there.
 - 8 more CC0 SoundFonts (FM e-piano, honky-tonk piano, church/drawbar/rock organ, classical guitar, concert harp, tubular bells; ~150 MB, FreePats). Add more by appending to `scripts/soundfonts.config.json` and running `npm run soundfonts`, or let users upload their own .sf2 in the sound picker.
 - Sound picker explains the Git LFS stub error ('vers' header) instead of a cryptic SoundFont message.

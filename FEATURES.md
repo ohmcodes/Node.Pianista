@@ -30,7 +30,7 @@
 - Volume slider; separate left/right colors for black keys; icon theme toggle; colored accent dropdown
 - 8 hit-effect styles (sparks, ripples, fireworks, light beam, confetti, shockwave, stars, mix) scaled by Perfect/Good/Bad, red miss flash, combo milestone banner every 10
 - Backing selector (other hand / metronome / both / off); "Hear only my piano" now mutes everything the app plays (Listen still plays)
-- SoundFonts: free banks (Yamaha Disklavier Pro grand, Kawai upright, GeneralUser GS 128 instruments, FM e-piano, honky-tonk, 3 organs, classical guitar, harp, tubular bells (all CC0); Salamander grand with --all) via `npm run soundfonts`, plus upload your own .sf2 (kept on the device); used in the player, editor and composer. (Real VST plugins cannot run in a browser.)
+- SoundFonts: free banks (Yamaha Disklavier Pro grand, Kawai upright, GeneralUser GS 128 instruments, FM e-piano, honky-tonk, 3 organs, classical guitar, harp, tubular bells (all CC0); Salamander grand with --all) via `npm run soundfonts`, plus admin one-click "Get more sounds" install on the live server, plus upload your own .sf2 (kept on the device); used in the player, editor and composer. (Real VST plugins cannot run in a browser.)
 - Practice loop (A-B repeat), installable PWA with offline support (network-first service worker), generated icons
 - Settings apply live while playing (switching hands mid-song re-requests the notes of the hand you now play)
 - Piano roll view controls: size 60/65/75/80/100%, key range 88/61/49/37, pan (hand tool, Space-drag, middle mouse), ctrl+wheel and pinch zoom, Fit to notes
