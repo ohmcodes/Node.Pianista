@@ -7,15 +7,22 @@ import { rateLimit } from '../libs/rateLimit.js';
 export const soundfontsRouter = Router();
 const who = (req) => userFromToken(/^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1]);
 
+// Who may make the server download a bank: SOUNDFONT_INSTALL=users (default: any signed-in user, big banks admin-only),
+// admin (admins only) or off.
+const mode = () => String(process.env.SOUNDFONT_INSTALL || 'users').toLowerCase();
+const allowed = (user, bank) => !!user && mode() !== 'off' && (isAdmin(user) || (mode() === 'users' && !bank?.big));
+
 // Public: what can be installed on this server and what already is.
 soundfontsRouter.get('/soundfonts/catalog', (req, res) => {
+  const user = who(req);
   res.json({
-    canInstall: isAdmin(who(req)), job: jobStatus(),
-    banks: catalog().map((b) => ({ id: b.id, name: b.name, kind: b.kind, big: !!b.big, bytes: b.bytes || null, license: b.license, attribution: b.attribution, source: b.source, installed: isInstalled(b.id) })),
+    signedIn: !!user, job: jobStatus(),
+    banks: catalog().map((b) => ({ id: b.id, name: b.name, kind: b.kind, big: !!b.big, canInstall: allowed(user, b), bytes: b.bytes || null, license: b.license, attribution: b.attribution, source: b.source, installed: isInstalled(b.id) })),
   });
 });
-// Admin only (ADMIN_USER_IDS): the server downloads a bank from the catalog's fixed upstream URL into its soundfonts volume.
+// The server downloads a bank from the catalog's fixed upstream URL into its soundfonts volume (idempotent, one job at a time).
 soundfontsRouter.post('/soundfonts/install/:id', rateLimit({ windowMs: 3600_000, max: 20 }), (req, res) => {
-  if (!isAdmin(who(req))) return res.status(403).json({ error: 'Only the site admin can install sounds on the server' });
+  const user = who(req); if (!user) return res.status(401).json({ error: 'Sign in to install sounds' });
+  if (!allowed(user, catalog().find((b) => b.id === String(req.params.id)))) return res.status(403).json({ error: 'This sound can only be installed by the site admin' });
   try { res.json({ job: startInstall(String(req.params.id)) }); } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });

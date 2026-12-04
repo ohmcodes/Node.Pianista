@@ -33,7 +33,7 @@ export async function bindSoundPicker(root) {
   const mb = (b) => (b.bytes ? ` (${Math.round(b.bytes / 1e6)} MB)` : b.big ? ' (large)' : '');
   const paint = (c) => {
     const todo = c.banks.filter((b) => !b.installed);
-    store.innerHTML = todo.length ? todo.map((b) => `<div class="row"><span>${esc(b.name)}${mb(b)} <small class="muted">${esc(b.license)}</small></span>${c.canInstall ? `<button type="button" data-id="${esc(b.id)}">Install on server</button>` : ''}</div>`).join('') + (c.canInstall ? '' : '<small class="muted">Only the site admin can install these (sign in as admin). You can always add your own .sf2.</small>') : '<small class="muted">Every available sound is installed.</small>';
+    store.innerHTML = todo.length ? todo.map((b) => `<div class="row"><span>${esc(b.name)}${mb(b)} <small class="muted">${esc(b.license)}</small></span>${b.canInstall ? `<button type="button" data-id="${esc(b.id)}">Install on server</button>` : '<small class="muted">admin only</small>'}</div>`).join('') + (c.signedIn ? '' : '<small class="muted">Sign in to install sounds on the server. You can always add your own .sf2.</small>') : '<small class="muted">Every available sound is installed.</small>';
     store.querySelectorAll('button[data-id]').forEach((btn) => { btn.onclick = () => install(btn.dataset.id); });
   };
   const poll = async (id) => {

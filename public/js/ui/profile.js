@@ -9,7 +9,7 @@ export async function renderProfile(view) {
   const idx = await loadIndex(); const mine = idx.items.filter((s) => String(s.id).startsWith('c-') && s.creatorId === p.user.id);
   const title = (id) => esc(idx.items.find((s) => s.id === id)?.title || id);
   view.innerHTML = `<div class="help" style="max-width:820px"><h1>👤 ${esc(p.user.name)}</h1>
-    <p class="muted">Signed in with ${esc(p.user.provider)} · member since ${p.joined ? new Date(p.joined).toLocaleDateString() : '—'}</p>
+    <p class="muted">Signed in with ${esc(p.user.provider)} · member since ${p.joined ? new Date(p.joined).toLocaleDateString() : '—'} · your user id: <code>${esc(String(p.user.id))}</code> (put it in ADMIN_USER_IDS to become admin)</p>
     <div class="panel"><b>Display name</b><div class="row"><input id="nm" maxlength="30" value="${esc(p.user.name)}"><button id="sv">Save</button><span id="nmsg" class="muted"></span></div></div>
     <div class="panel" style="margin-top:12px"><b>Stats</b>
       <div>Sheets practiced: <b>${p.practice.sheets}</b> · practice plays: <b>${p.practice.plays}</b></div>
