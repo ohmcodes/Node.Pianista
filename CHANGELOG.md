@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Editor/Composer loop: drag across the scrub ruler to mark a loop range (blue start + orange end marker, shaded band); drag either marker to adjust; Play loops that section; a plain click on the ruler clears the loop and sets the start.
 - Black keys now show their note name too (C#, Re#…) on the keyboard, like the white keys.
 - Big-screen layout (1500 px and wider, e.g. a 49" ultrawide): Play, Free play, Create and Compose use the full window width; the stage grows taller (up to 74% of the height), the side panel widens and its text scales, keys get taller. Other pages (library, help) widen to 1700 px.
 - **MIDI hotkeys** ("MIDI hotkeys…" button in the Keys box on every screen): MIDI-learn any key, pad, button or knob of your MIDI device to Record, Play/pause, Stop, Restart, Listen, Play back, Volume or Auto sustain. Bindings are saved; a bound key no longer plays its note; volume defaults to CC7. `audio/midimap.js`.

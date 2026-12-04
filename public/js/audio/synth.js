@@ -123,24 +123,24 @@ Synth.prototype.holdRaw = function holdRaw(midi, vel = 0.85, instrument = 'piano
 const trackInstrument = (t) => t.instrument || 'piano';
 
 /** Scheduled playback of a lesson/project (preview). Honors per-track instrument/volume/mute/solo. */
-export function playLesson(synth, lesson, fromBeat = 0) {
+export function playLesson(synth, lesson, fromBeat = 0, toBeat = Infinity) {
   synth.init(); synth.resume();
   const ctx = synth.ctx; const bus = ctx.createGain(); bus.connect(synth.master);
   const bps = lesson.bpm / 60; const t0 = ctx.currentTime + 0.1;
   const prev = synth.out; synth.out = bus;
-  scheduleTracks(synth, lesson, fromBeat, 0.1);
+  scheduleTracks(synth, lesson, fromBeat, 0.1, toBeat);
   synth.out = prev;
   return { ctx, t0, fromBeat, bps, stop() { bus.gain.cancelScheduledValues(0); bus.gain.setTargetAtTime(0, ctx.currentTime, 0.03); setTimeout(() => bus.disconnect(), 300); }, beat() { return fromBeat + (ctx.currentTime - t0) * bps; } };
 }
 
-export function scheduleTracks(synth, lesson, fromBeat = 0, lead = 0) {
+export function scheduleTracks(synth, lesson, fromBeat = 0, lead = 0, toBeat = Infinity) {
   const bps = lesson.bpm / 60; const solo = lesson.tracks.some((t) => t.solo);
   for (const tr of lesson.tracks) {
     if (tr.mute || (solo && !tr.solo)) continue;
     const vol = tr.vol ?? 0.8;
     for (const n of tr.notes) {
-      if (n.t + n.d <= fromBeat) continue;
-      synth.noteOn(n.midi, 0.75 * vol, n.d / bps, Math.max(0, (n.t - fromBeat) / bps) + lead, trackInstrument(tr));
+      if (n.t + n.d <= fromBeat || n.t >= toBeat) continue; // toBeat = loop end
+      synth.noteOn(n.midi, 0.75 * vol, Math.min(n.d, toBeat - n.t) / bps, Math.max(0, (n.t - fromBeat) / bps) + lead, trackInstrument(tr));
     }
   }
 }

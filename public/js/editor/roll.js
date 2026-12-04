@@ -12,7 +12,7 @@ export class Roll {
     this.lesson = lesson; this.cb = cb;
     this.opts = { snap: 0.25, ppb: 64, hand: 'R', letters: true, beats: 32, pan: false };
     this.lo = 36; this.hi = 96; this.scale = 1;
-    this.sel = null; this.drag = null; this.playhead = null; this.start = 0; this.cursor = null; this.pointers = new Map(); this.space = false; this.keysDown = new Set();
+    this.sel = null; this.drag = null; this.playhead = null; this.start = 0; this.end = null; this.cursor = null; this.pointers = new Map(); this.space = false; this.keysDown = new Set();
     host.innerHTML = '<div class="rollscroll"><canvas class="rollgutter"></canvas><canvas class="rollmain"></canvas></div>';
     this.scroll = host.firstChild; this.gut = this.scroll.children[0]; this.cv = this.scroll.children[1];
     const c = this.cv; c.oncontextmenu = (e) => e.preventDefault();
@@ -94,7 +94,12 @@ export class Roll {
     }
     if (this.panning(e)) { this.drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, l: this.scroll.scrollLeft, t: this.scroll.scrollTop }; this.cv.style.cursor = 'grabbing'; try { this.cv.setPointerCapture(e.pointerId); } catch { /* ignore */ } return; }
     const p = this.pos(e);
-    if (p.ruler && e.button !== 2) { this.drag = { mode: 'seek' }; this.seek(p.beat); try { this.cv.setPointerCapture(e.pointerId); } catch { /* ignore */ } return; }
+    if (p.ruler && e.button !== 2) { // ruler: grab a loop handle, or drag on empty ruler to mark a loop range (a plain click just sets the start)
+      const ppb = this.opts.ppb, near = (b) => b != null && Math.abs(p.x - b * ppb) <= 9;
+      if (this.end != null && near(this.end)) this.drag = { mode: 'hend' };
+      else if (near(this.start)) this.drag = { mode: 'hstart' };
+      else { const a = this.snap(Math.max(0, p.beat)); this.start = a; this.end = null; this.drag = { mode: 'range', a, moved: false }; this.draw(); }
+      try { this.cv.setPointerCapture(e.pointerId); } catch { /* ignore */ } return; }
     const h = this.hit(p);
     if (e.button === 2) { if (h) this.remove(h.n); return; }
     if (this.stepMode) { this.cursor = this.snap(p.beat); this.cb.onCursor?.(this.cursor); this.draw(); return; }
@@ -118,7 +123,10 @@ export class Roll {
     }
     if (this.drag?.mode === 'pan') { this.scroll.scrollLeft = this.drag.l - (e.clientX - this.drag.sx); this.scroll.scrollTop = this.drag.t - (e.clientY - this.drag.sy); return; }
     const p = this.pos(e);
-    if (this.drag?.mode === 'seek') { this.seek(p.beat); return; }
+    const dm = this.drag?.mode;
+    if (dm === 'hend') { this.end = Math.max(this.start + this.opts.snap, this.snap(Math.max(0, p.beat))); this.draw(); return; }
+    if (dm === 'hstart') { const s = this.snap(Math.max(0, p.beat)); this.start = this.end != null ? Math.min(s, this.end - this.opts.snap) : s; this.draw(); return; }
+    if (dm === 'range') { const b = this.snap(Math.max(0, p.beat)); if (Math.abs(b - this.drag.a) >= this.opts.snap) this.drag.moved = true; if (this.drag.moved) { this.start = Math.min(b, this.drag.a); this.end = Math.max(b, this.drag.a); } else { this.start = this.drag.a; this.end = null; } this.draw(); return; }
     if (!this.drag) { this.cv.style.cursor = p.ruler ? 'col-resize' : this.panning(e) ? 'grab' : this.stepMode ? 'text' : this.hit(p)?.edge ? 'ew-resize' : 'crosshair'; return; }
     const { n, mode, dx } = this.drag;
     if (mode === 'resize') n.d = Math.max(this.opts.snap, this.snap(p.beat) - n.t || this.opts.snap);
@@ -128,7 +136,7 @@ export class Roll {
 
   release(e) {
     this.pointers.delete(e.pointerId); if (this.pointers.size < 2) this.pinch = null;
-    if (this.drag) { const was = this.drag.mode; this.drag = null; this.cv.style.cursor = this.opts.pan ? 'grab' : 'crosshair'; if (was !== 'pan' && was !== 'seek') this.cb.onChange(); }
+    if (this.drag) { const was = this.drag.mode; this.drag0 = this.drag; this.drag = null; this.cv.style.cursor = this.opts.pan ? 'grab' : 'crosshair'; if (was === 'range' || was === 'hstart' || was === 'hend') { if (was === 'range' && !this.drag0?.moved && this.end == null) this.cb.onSeek?.(this.start); else this.cb.onLoop?.(this.start, this.end); } else if (was !== 'pan' && was !== 'seek') this.cb.onChange(); }
   }
 
   /** Scrub: set the play-start marker (snapped to the grid) and tell the screen so it can jump live playback. */
@@ -172,6 +180,10 @@ export class Roll {
     g.fillStyle = col('--bg', '#070b16'); g.fillRect(0, 0, W, RULER); g.fillStyle = 'rgba(160,180,220,.35)'; g.fillRect(0, RULER - 1, W, 1);
     g.fillStyle = col('--muted', '#8fa0bd'); g.font = '10px system-ui';
     for (let b = 0; b * ppb < W; b += bpb) { g.fillRect(b * ppb, 6, 1, RULER - 7); g.fillText(String(Math.round(b / bpb) + 1), b * ppb + 3, 11); }
+    if (this.end != null) { // loop range: shaded band + end handle
+      g.fillStyle = 'rgba(251,146,60,.14)'; g.fillRect(this.start * ppb, 0, (this.end - this.start) * ppb, H); g.fillStyle = 'rgba(251,146,60,.5)'; g.fillRect(this.start * ppb, RULER - 4, (this.end - this.start) * ppb, 3);
+      g.fillStyle = '#fb923c'; g.fillRect(this.end * ppb - 1, 0, 2, H); g.beginPath(); g.moveTo(this.end * ppb + 5, 0); g.lineTo(this.end * ppb - 7, 0); g.lineTo(this.end * ppb - 1, RULER - 2); g.fill();
+    }
     g.fillStyle = '#60a5fa'; g.fillRect(this.start * ppb, 0, 2, H); g.beginPath(); g.moveTo(this.start * ppb - 5, 0); g.lineTo(this.start * ppb + 7, 0); g.lineTo(this.start * ppb + 1, RULER - 2); g.fill();
     if (this.playhead != null) { g.fillStyle = '#fbbf24'; g.fillRect(this.playhead * ppb - 1, 0, 3, RULER); }
     // gutter (sticky left): a real keyboard - white keys with letters, black keys (narrower) with sharp names; grows with Size

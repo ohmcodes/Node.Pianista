@@ -19,6 +19,9 @@ A MIDI sustain pedal keeps notes ringing and a yellow **Sustain** badge shows wh
 
 Choose the **Sustain** mode in the Keys box: **auto** (no pedal needed: notes ring a moment after you let go; press the **Backslash** key to switch it on/off on any screen), **hold** (pedal works while pressed), **toggle** (press once = on, again = off) or **Off** (notes stay short even if you hold the key).
 
+## Loop a section (Create / Compose)
+Drag across the strip at the top of the piano roll to mark a loop. Drag the blue (start) or orange (end) marker to fine-tune. Press Play to hear just that section on repeat. Click the strip once to clear the loop.
+
 ## MIDI hotkeys
 In the **Keys** box press **MIDI hotkeys…**, click **Learn** next to an action (Record, Play/pause, Stop, Restart, Listen, Play back, Volume, Auto sustain) and press a key, pad, button or turn a knob on your MIDI device. Only actions that exist on the current screen do something. Clear removes a binding. Pads and buttons are best: a piano key you bind stops playing its note.
 

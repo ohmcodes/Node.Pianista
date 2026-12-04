@@ -98,12 +98,13 @@ export async function renderCompose(view, id) {
   const startPlay = (from) => {
     if (!total()) return msg('Add or record some notes first');
     player?.stop(); cancelAnimationFrame(raf);
-    player = playLesson(synth, p, from); $('play').textContent = '■ Stop'; const end = total();
-    const tick = () => { if (!player) return; const b = player.beat(); roll.playhead = b; const x = b * roll.opts.ppb; if (x > roll.scroll.scrollLeft + roll.scroll.clientWidth - 40) roll.scroll.scrollLeft = x - 80; roll.draw(); if (b > end + 1) return stop(); raf = requestAnimationFrame(tick); };
+    const to = roll.end ?? Infinity; player = playLesson(synth, p, from, to); $('play').textContent = '■ Stop'; const end = total();
+    const tick = () => { if (!player) return; const b = player.beat(); roll.playhead = b; const x = b * roll.opts.ppb; if (x > roll.scroll.scrollLeft + roll.scroll.clientWidth - 40) roll.scroll.scrollLeft = x - 80; roll.draw(); if (b >= to) return startPlay(from); if (b > end + 1) return stop(); raf = requestAnimationFrame(tick); };
     tick();
   };
   $('play').onclick = () => { if (player) return stop(); if (recorder.active) return; startPlay(roll.start || 0); };
-  roll.cb.onSeek = (b) => { if (player) startPlay(b); }; // scrubbing during playback jumps there
+  roll.cb.onSeek = (b) => { msg(''); if (player) startPlay(b); }; // scrubbing during playback jumps there
+  roll.cb.onLoop = (a, b) => { msg(b != null ? `Loop: beats ${a.toFixed(2)} to ${b.toFixed(2)} — drag the blue / orange markers to adjust, click the ruler to clear` : ''); if (player) startPlay(a); }; // drag on the ruler = loop range
 
   // recording (shared Recorder): real piano via microphone, or PC keyboard / MIDI keyboard
   const recorder = new Recorder({
