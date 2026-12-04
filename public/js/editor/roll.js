@@ -3,7 +3,7 @@
 // Step input: a cursor that keyboard / MIDI note presses write into (see ui/editor.js).
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const isBlack = (m) => [1, 3, 6, 8, 10].includes(m % 12);
-export const BASE_GUTTER = 44, BASE_ROW = 16;
+export const BASE_GUTTER = 44, BASE_ROW = 16, RULER = 16; // RULER: px strip on top; click/drag it to scrub (set play start)
 export const RANGES = { 88: [21, 108], 61: [36, 96], 49: [36, 84], 37: [48, 84] }; // A0-C8, C2-C7, C2-C6, C3-C6
 
 export class Roll {
@@ -12,7 +12,7 @@ export class Roll {
     this.lesson = lesson; this.cb = cb;
     this.opts = { snap: 0.25, ppb: 64, hand: 'R', letters: true, beats: 32, pan: false };
     this.lo = 36; this.hi = 96; this.scale = 1;
-    this.sel = null; this.drag = null; this.playhead = null; this.cursor = null; this.pointers = new Map(); this.space = false; this.keysDown = new Set();
+    this.sel = null; this.drag = null; this.playhead = null; this.start = 0; this.cursor = null; this.pointers = new Map(); this.space = false; this.keysDown = new Set();
     host.innerHTML = '<div class="rollscroll"><canvas class="rollgutter"></canvas><canvas class="rollmain"></canvas></div>';
     this.scroll = host.firstChild; this.gut = this.scroll.children[0]; this.cv = this.scroll.children[1];
     const c = this.cv; c.oncontextmenu = (e) => e.preventDefault();
@@ -41,7 +41,7 @@ export class Roll {
   /** Light up a key (PC keyboard / MIDI / touch) in the keyboard gutter and its row. */
   keyOn(m) { this.keysDown.add(m); this.draw(); }
   keyOff(m) { this.keysDown.delete(m); this.draw(); }
-  setScale(s) { const mid = this.scroll.scrollTop + this.scroll.clientHeight / 2, m = this.hi - mid / this.row; this.scale = s; this.resize(); this.scroll.scrollTop = Math.max(0, (this.hi - m) * this.row - this.scroll.clientHeight / 2); }
+  setScale(s) { const mid = this.scroll.scrollTop + this.scroll.clientHeight / 2, m = this.hi - mid / this.row; this.scale = s; this.resize(); this.scroll.scrollTop = Math.max(0, RULER + (this.hi - m) * this.row - this.scroll.clientHeight / 2); }
   setRange(lo, hi) { this.lo = Math.max(21, lo); this.hi = Math.min(108, hi); this.resize(); }
   /** Choose a range (key count) and make sure existing notes fit; scroll to them. */
   fitToNotes(initial = false) {
@@ -52,21 +52,21 @@ export class Roll {
     }
     this.resize();
     const centre = mids.length ? (Math.min(...mids) + Math.max(...mids)) / 2 : 66; // empty: around F#4
-    this.scroll.scrollTop = Math.max(0, (this.hi - centre) * this.row - this.scroll.clientHeight / 2);
+    this.scroll.scrollTop = Math.max(0, RULER + (this.hi - centre) * this.row - this.scroll.clientHeight / 2);
     if (!initial) this.scroll.scrollLeft = 0;
   }
 
   resize() {
     const end = Math.max(this.opts.beats, Math.ceil(Math.max(0, ...this.all().map(({ n }) => n.t + n.d)) / 4) * 4 + 8);
-    this.cv.width = Math.ceil(end * this.ppb); this.cv.height = Math.ceil(this.keyCount * this.row);
+    this.cv.width = Math.ceil(end * this.ppb); this.cv.height = Math.ceil(this.keyCount * this.row) + RULER;
     this.gut.width = this.gutterW; this.gut.height = this.cv.height;
     this.draw();
   }
 
   pos(e) {
     const r = this.cv.getBoundingClientRect();
-    const x = (e.clientX - r.left) * (this.cv.width / r.width), y = (e.clientY - r.top) * (this.cv.height / r.height);
-    return { x, y, beat: x / this.ppb, midi: this.hi - Math.floor(y / this.row) };
+    const x = (e.clientX - r.left) * (this.cv.width / r.width), y = (e.clientY - r.top) * (this.cv.height / r.height) - RULER;
+    return { x, y, beat: x / this.ppb, midi: this.hi - Math.floor(y / this.row), ruler: y < 0 };
   }
   snap(b) { const s = this.opts.snap; return Math.max(0, Math.round(b / s) * s); }
   hit(p) {
@@ -93,7 +93,9 @@ export class Roll {
       const [a, b] = [...this.pointers.values()]; this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), ppb: this.opts.ppb }; this.drag = null; return;
     }
     if (this.panning(e)) { this.drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, l: this.scroll.scrollLeft, t: this.scroll.scrollTop }; this.cv.style.cursor = 'grabbing'; try { this.cv.setPointerCapture(e.pointerId); } catch { /* ignore */ } return; }
-    const p = this.pos(e); const h = this.hit(p);
+    const p = this.pos(e);
+    if (p.ruler && e.button !== 2) { this.drag = { mode: 'seek' }; this.seek(p.beat); try { this.cv.setPointerCapture(e.pointerId); } catch { /* ignore */ } return; }
+    const h = this.hit(p);
     if (e.button === 2) { if (h) this.remove(h.n); return; }
     if (this.stepMode) { this.cursor = this.snap(p.beat); this.cb.onCursor?.(this.cursor); this.draw(); return; }
     if (h) {
@@ -116,7 +118,8 @@ export class Roll {
     }
     if (this.drag?.mode === 'pan') { this.scroll.scrollLeft = this.drag.l - (e.clientX - this.drag.sx); this.scroll.scrollTop = this.drag.t - (e.clientY - this.drag.sy); return; }
     const p = this.pos(e);
-    if (!this.drag) { this.cv.style.cursor = this.panning(e) ? 'grab' : this.stepMode ? 'text' : this.hit(p)?.edge ? 'ew-resize' : 'crosshair'; return; }
+    if (this.drag?.mode === 'seek') { this.seek(p.beat); return; }
+    if (!this.drag) { this.cv.style.cursor = p.ruler ? 'col-resize' : this.panning(e) ? 'grab' : this.stepMode ? 'text' : this.hit(p)?.edge ? 'ew-resize' : 'crosshair'; return; }
     const { n, mode, dx } = this.drag;
     if (mode === 'resize') n.d = Math.max(this.opts.snap, this.snap(p.beat) - n.t || this.opts.snap);
     else { n.t = this.snap(p.beat - dx); if (p.midi !== n.midi && p.midi >= this.lo && p.midi <= this.hi) { n.midi = p.midi; this.cb.onAudition(n.midi); } }
@@ -125,8 +128,11 @@ export class Roll {
 
   release(e) {
     this.pointers.delete(e.pointerId); if (this.pointers.size < 2) this.pinch = null;
-    if (this.drag) { const was = this.drag.mode; this.drag = null; this.cv.style.cursor = this.opts.pan ? 'grab' : 'crosshair'; if (was !== 'pan') this.cb.onChange(); }
+    if (this.drag) { const was = this.drag.mode; this.drag = null; this.cv.style.cursor = this.opts.pan ? 'grab' : 'crosshair'; if (was !== 'pan' && was !== 'seek') this.cb.onChange(); }
   }
+
+  /** Scrub: set the play-start marker (snapped to the grid) and tell the screen so it can jump live playback. */
+  seek(beat) { this.start = this.snap(Math.max(0, beat)); this.cb.onSeek?.(this.start); this.draw(); }
 
   select(n) { this.sel = n; this.cb.onSelect(n); this.draw(); }
   remove(n) { for (const t of this.lesson.tracks) t.notes = t.notes.filter((x) => x !== n); if (this.sel === n) this.select(null); this.cb.onChange(); this.draw(); }
@@ -134,7 +140,7 @@ export class Roll {
   draw() {
     const g = this.cv.getContext('2d'), W = this.cv.width, H = this.cv.height, ppb = this.ppb, row = this.row;
     const css = getComputedStyle(document.documentElement); const col = (v, d) => css.getPropertyValue(v).trim() || d;
-    g.clearRect(0, 0, W, H);
+    g.clearRect(0, 0, W, H); g.save(); g.translate(0, RULER);
     for (let m = this.hi; m >= this.lo; m--) {
       const y = (this.hi - m) * row;
       g.fillStyle = isBlack(m) ? 'rgba(120,140,180,.10)' : 'rgba(120,140,180,.03)'; g.fillRect(0, y, W, row);
@@ -161,9 +167,16 @@ export class Roll {
     }
     if (this.cursor != null) { g.fillStyle = '#34d399'; g.fillRect(this.cursor * ppb, 0, 2, H); g.fillRect(this.cursor * ppb - 4, 0, 10, 3); }
     if (this.playhead != null) { g.fillStyle = '#fbbf24'; g.fillRect(this.playhead * ppb, 0, 2, H); }
+    g.restore();
+    // ruler (scrub strip): bar numbers, start marker, playhead
+    g.fillStyle = col('--bg', '#070b16'); g.fillRect(0, 0, W, RULER); g.fillStyle = 'rgba(160,180,220,.35)'; g.fillRect(0, RULER - 1, W, 1);
+    g.fillStyle = col('--muted', '#8fa0bd'); g.font = '10px system-ui';
+    for (let b = 0; b * ppb < W; b += bpb) { g.fillRect(b * ppb, 6, 1, RULER - 7); g.fillText(String(Math.round(b / bpb) + 1), b * ppb + 3, 11); }
+    g.fillStyle = '#60a5fa'; g.fillRect(this.start * ppb, 0, 2, H); g.beginPath(); g.moveTo(this.start * ppb - 5, 0); g.lineTo(this.start * ppb + 7, 0); g.lineTo(this.start * ppb + 1, RULER - 2); g.fill();
+    if (this.playhead != null) { g.fillStyle = '#fbbf24'; g.fillRect(this.playhead * ppb - 1, 0, 3, RULER); }
     // gutter (sticky left): a real keyboard - white keys with letters, black keys (narrower) with sharp names; grows with Size
     const GW = this.gutterW, gg = this.gut.getContext('2d'); gg.clearRect(0, 0, GW, H);
-    gg.fillStyle = col('--bg', '#070b16'); gg.fillRect(0, 0, GW, H);
+    gg.fillStyle = col('--bg', '#070b16'); gg.fillRect(0, 0, GW, H); gg.save(); gg.translate(0, RULER);
     const lfs = Math.max(8, Math.min(24, row * 0.68));
     for (let m = this.hi; m >= this.lo; m--) { // white keys first
       if (isBlack(m)) continue; const y = (this.hi - m) * row;
@@ -176,7 +189,7 @@ export class Roll {
       const onB = this.keysDown.has(m); gg.fillStyle = onB ? accent : '#111827'; gg.fillRect(0, y + 0.5, bw, Math.max(2, row - 1));
       if (row >= 11) { gg.fillStyle = onB ? '#04101c' : '#cbd5e1'; gg.font = `600 ${Math.max(7, lfs * 0.8)}px system-ui`; gg.fillText(NAMES[m % 12], 4, y + row / 2 + 0.5); }
     }
-    gg.textBaseline = 'alphabetic';
+    gg.textBaseline = 'alphabetic'; gg.restore();
     gg.fillStyle = 'rgba(0,0,0,.35)'; gg.fillRect(GW - 1, 0, 1, H);
   }
 }

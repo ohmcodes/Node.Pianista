@@ -141,10 +141,10 @@ export async function renderEditor(view, id) {
   // preview playback with moving playhead
   let player = null, raf = 0;
   const stop = () => { player?.stop(); player = null; cancelAnimationFrame(raf); roll.playhead = null; roll.draw(); $('play').textContent = '▶ Play'; };
-  $('play').onclick = () => {
-    if (player) return stop();
+  const startPlay = (from) => {
     const l = read(); if (!l.noteCount) return msg('Add some notes first');
-    player = playLesson(synth, l, 0); $('play').textContent = '■ Stop';
+    player?.stop(); cancelAnimationFrame(raf);
+    player = playLesson(synth, l, from); $('play').textContent = '■ Stop';
     const tick = () => {
       if (!player) return; const b = player.beat(); roll.playhead = b;
       const x = b * roll.opts.ppb; if (x > roll.scroll.scrollLeft + roll.scroll.clientWidth - 40) roll.scroll.scrollLeft = x - 80;
@@ -152,6 +152,8 @@ export async function renderEditor(view, id) {
     };
     tick();
   };
+  $('play').onclick = () => (player ? stop() : startPlay(roll.start || 0));
+  roll.cb.onSeek = (b) => { if (player) startPlay(b); }; // scrubbing during playback jumps there
 
   const save = () => {
     const l = read(); const err = validateLesson(l); if (err) { msg(err); return null; }

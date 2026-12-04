@@ -32,6 +32,94 @@
    "license": "GeneralUser GS License v2.0 (free use and redistribution)",
    "attribution": "S. Christian Collins",
    "source": "https://schristiancollins.com/generaluser.php"
+  },
+  {
+   "id": "fm-epiano",
+   "name": "FM electric piano",
+   "kind": "piano",
+   "program": 0,
+   "file": "fm-epiano.sf2",
+   "size": 43783782,
+   "license": "CC0 1.0",
+   "attribution": "FreePats project",
+   "source": "https://freepats.zenvoid.org/ElectricPiano/synthesized-piano.html"
+  },
+  {
+   "id": "honky-tonk",
+   "name": "Honky-tonk (old upright) piano",
+   "kind": "piano",
+   "program": 0,
+   "file": "honky-tonk.sf2",
+   "size": 13537230,
+   "license": "CC0 1.0",
+   "attribution": "FreePats project",
+   "source": "https://freepats.zenvoid.org/Piano/honky-tonk-piano.html"
+  },
+  {
+   "id": "church-organ",
+   "name": "Church pipe organ",
+   "kind": "piano",
+   "program": 0,
+   "file": "church-organ.sf2",
+   "size": 14455484,
+   "license": "CC0 1.0",
+   "attribution": "FreePats project",
+   "source": "https://freepats.zenvoid.org/Organ/pipe-organ.html"
+  },
+  {
+   "id": "drawbar-organ",
+   "name": "Drawbar (tonewheel) organ",
+   "kind": "piano",
+   "program": 0,
+   "file": "drawbar-organ.sf2",
+   "size": 6505320,
+   "license": "CC0 1.0",
+   "attribution": "FreePats project",
+   "source": "https://freepats.zenvoid.org/Organ/electric-organ.html"
+  },
+  {
+   "id": "rock-organ",
+   "name": "Rock organ",
+   "kind": "piano",
+   "program": 0,
+   "file": "rock-organ.sf2",
+   "size": 13625288,
+   "license": "CC0 1.0",
+   "attribution": "FreePats project",
+   "source": "https://freepats.zenvoid.org/Organ/electric-organ.html"
+  },
+  {
+   "id": "classical-guitar",
+   "name": "Spanish classical guitar",
+   "kind": "piano",
+   "program": 0,
+   "file": "classical-guitar.sf2",
+   "size": 19822546,
+   "license": "CC0 1.0",
+   "attribution": "FreePats project",
+   "source": "https://freepats.zenvoid.org/Guitar/acoustic-guitar.html"
+  },
+  {
+   "id": "concert-harp",
+   "name": "Concert harp",
+   "kind": "piano",
+   "program": 0,
+   "file": "concert-harp.sf2",
+   "size": 18810604,
+   "license": "CC0 1.0",
+   "attribution": "FreePats project; samples from the Versilian Community Sample Library (CC0)",
+   "source": "https://freepats.zenvoid.org/OrchestralStrings/harp.html"
+  },
+  {
+   "id": "tubular-bells",
+   "name": "Tubular bells",
+   "kind": "piano",
+   "program": 0,
+   "file": "tubular-bells.sf2",
+   "size": 18643170,
+   "license": "CC0 1.0",
+   "attribution": "FreePats project; samples from the Versilian Community Sample Library (CC0)",
+   "source": "https://freepats.zenvoid.org/ChromaticPercussion/tubular-bells.html"
   }
  ]
 }

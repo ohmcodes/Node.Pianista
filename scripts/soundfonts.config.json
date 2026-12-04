@@ -50,6 +50,94 @@
       "license": "CC-BY 3.0",
       "attribution": "Alexander Holm (Salamander Grand Piano); packaged by the FreePats project",
       "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html"
+    },
+    {
+      "id": "fm-epiano",
+      "name": "FM electric piano",
+      "kind": "piano",
+      "program": 0,
+      "url": "https://github.com/freepats/fm-piano1/releases/download/2019-09-16/FM-Piano1-SF2-20190916.7z",
+      "archive": "tar",
+      "license": "CC0 1.0",
+      "attribution": "FreePats project",
+      "source": "https://freepats.zenvoid.org/ElectricPiano/synthesized-piano.html"
+    },
+    {
+      "id": "honky-tonk",
+      "name": "Honky-tonk (old upright) piano",
+      "kind": "piano",
+      "program": 0,
+      "url": "https://github.com/freepats/old-piano-FB/releases/download/2020-04-01/PianoFB-small-SF2-20200401.7z",
+      "archive": "tar",
+      "license": "CC0 1.0",
+      "attribution": "FreePats project",
+      "source": "https://freepats.zenvoid.org/Piano/honky-tonk-piano.html"
+    },
+    {
+      "id": "church-organ",
+      "name": "Church pipe organ",
+      "kind": "piano",
+      "program": 0,
+      "url": "https://freepats.zenvoid.org/Organ/ChurchOrganEmulation/ChurchOrganEmulation-SF2-20190924.tar.xz",
+      "archive": "tar",
+      "license": "CC0 1.0",
+      "attribution": "FreePats project",
+      "source": "https://freepats.zenvoid.org/Organ/pipe-organ.html"
+    },
+    {
+      "id": "drawbar-organ",
+      "name": "Drawbar (tonewheel) organ",
+      "kind": "piano",
+      "program": 0,
+      "url": "https://freepats.zenvoid.org/Organ/DrawbarOrganEmulation/DrawbarOrganEmulation-SF2-20190712.tar.xz",
+      "archive": "tar",
+      "license": "CC0 1.0",
+      "attribution": "FreePats project",
+      "source": "https://freepats.zenvoid.org/Organ/electric-organ.html"
+    },
+    {
+      "id": "rock-organ",
+      "name": "Rock organ",
+      "kind": "piano",
+      "program": 0,
+      "url": "https://freepats.zenvoid.org/Organ/RockOrganEmulation/RockOrganEmulation-SF2-20190715.tar.xz",
+      "archive": "tar",
+      "license": "CC0 1.0",
+      "attribution": "FreePats project",
+      "source": "https://freepats.zenvoid.org/Organ/electric-organ.html"
+    },
+    {
+      "id": "classical-guitar",
+      "name": "Spanish classical guitar",
+      "kind": "piano",
+      "program": 0,
+      "url": "https://freepats.zenvoid.org/Guitar/SpanishClassicalGuitar/SpanishClassicalGuitar-SF2-20190618.7z",
+      "archive": "tar",
+      "license": "CC0 1.0",
+      "attribution": "FreePats project",
+      "source": "https://freepats.zenvoid.org/Guitar/acoustic-guitar.html"
+    },
+    {
+      "id": "concert-harp",
+      "name": "Concert harp",
+      "kind": "piano",
+      "program": 0,
+      "url": "https://freepats.zenvoid.org/OrchestralStrings/ConcertHarp/ConcertHarp-SF2-20200702.tar.xz",
+      "archive": "tar",
+      "license": "CC0 1.0",
+      "attribution": "FreePats project; samples from the Versilian Community Sample Library (CC0)",
+      "source": "https://freepats.zenvoid.org/OrchestralStrings/harp.html"
+    },
+    {
+      "id": "tubular-bells",
+      "name": "Tubular bells",
+      "kind": "piano",
+      "program": 0,
+      "url": "https://github.com/freepats/tubular-bells1/releases/download/2024-11-30/TubularBells-SF2-20241130.7z",
+      "archive": "tar",
+      "license": "CC0 1.0",
+      "attribution": "FreePats project; samples from the Versilian Community Sample Library (CC0)",
+      "source": "https://freepats.zenvoid.org/ChromaticPercussion/tubular-bells.html"
     }
   ]
 }

@@ -94,13 +94,15 @@ export async function renderCompose(view, id) {
   let player = null, raf = 0;
   const stop = () => { player?.stop(); player = null; cancelAnimationFrame(raf); roll.playhead = null; roll.draw(); $('play').textContent = '▶ Play'; };
   const total = () => Math.max(0, ...p.tracks.flatMap((t) => t.notes.map((n) => n.t + n.d)));
-  $('play').onclick = () => {
-    if (player) return stop(); if (recorder.active) return;
+  const startPlay = (from) => {
     if (!total()) return msg('Add or record some notes first');
-    player = playLesson(synth, p, 0); $('play').textContent = '■ Stop'; const end = total();
+    player?.stop(); cancelAnimationFrame(raf);
+    player = playLesson(synth, p, from); $('play').textContent = '■ Stop'; const end = total();
     const tick = () => { if (!player) return; const b = player.beat(); roll.playhead = b; const x = b * roll.opts.ppb; if (x > roll.scroll.scrollLeft + roll.scroll.clientWidth - 40) roll.scroll.scrollLeft = x - 80; roll.draw(); if (b > end + 1) return stop(); raf = requestAnimationFrame(tick); };
     tick();
   };
+  $('play').onclick = () => { if (player) return stop(); if (recorder.active) return; startPlay(roll.start || 0); };
+  roll.cb.onSeek = (b) => { if (player) startPlay(b); }; // scrubbing during playback jumps there
 
   // recording (shared Recorder): real piano via microphone, or PC keyboard / MIDI keyboard
   const recorder = new Recorder({

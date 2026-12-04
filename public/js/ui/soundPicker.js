@@ -16,7 +16,7 @@ export async function bindSoundPicker(root) {
     info.innerHTML = b ? `${esc(b.license)} · ${esc(b.attribution)} · <a href="${esc(b.source)}" target="_blank" rel="noopener">source</a>` : sel.value.startsWith('user:') ? 'Your own SoundFont (stays on this device).' : banks.length ? '' : 'No SoundFonts installed: run <code>npm run soundfonts</code> on the server, or add your own .sf2.';
   };
   const choose = async (id) => {
-    sel.disabled = true; try { await setSound(id, (t) => { msg.textContent = t; }); } catch (e) { msg.textContent = 'SoundFont error: ' + e.message; sel.value = 'builtin'; await setSound('builtin'); } finally { sel.disabled = false; show(); }
+    sel.disabled = true; try { await setSound(id, (t) => { msg.textContent = t; }); } catch (e) { msg.textContent = /got 'vers'/.test(e.message) ? 'SoundFont error: the server has Git LFS stub files instead of the real banks (run "git lfs pull" on the server and reseed the soundfonts volume).' : 'SoundFont error: ' + e.message; sel.value = 'builtin'; await setSound('builtin'); } finally { sel.disabled = false; show(); }
   };
   sel.value = [...sel.options].some((o) => o.value === currentSound()) ? currentSound() : 'builtin';
   sel.onchange = () => choose(sel.value); show();
