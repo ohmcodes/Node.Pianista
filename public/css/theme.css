@@ -171,3 +171,15 @@ img, video { max-width: 100%; height: auto; }
 .sustainbadge { position: fixed; left: 14px; bottom: 14px; z-index: 90; padding: 6px 14px; border-radius: 99px; background: var(--bg); color: #fbbf24; border: 1.5px solid #fbbf24; font-weight: 800; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.4); pointer-events: none; }
 .sustainbadge[hidden], body[data-stage="1"] .sustainbadge { display: none; }
 .fab button.on { background: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
+
+/* Big / ultrawide screens (e.g. a 49" 32:9 monitor): let the work screens use the whole width, and scale the stage and panel up */
+@media (min-width: 1500px) {
+  main { max-width: 1700px; }
+  body[data-wide="1"] main { max-width: none; padding: 20px clamp(20px, 2vw, 48px); }
+  body[data-wide="1"] .player { grid-template-columns: minmax(0, 1fr) clamp(300px, 17vw, 520px); gap: clamp(16px, 1.2vw, 32px); }
+  body[data-wide="1"] .stagewrap { height: clamp(520px, 74vh, 1300px); }
+  body[data-wide="1"] .player .panel { font-size: clamp(14px, 0.5vw + 8px, 22px); }
+  body[data-wide="1"] .comp { grid-template-columns: clamp(250px, 15vw, 420px) minmax(0, 1fr); }
+  body[data-wide="1"] .player:fullscreen .stagewrap, body[data-wide="1"] .player.pseudo .stagewrap { height: 100dvh; }
+  body[data-wide="1"] .kbpanel { font-size: clamp(13px, 0.4vw + 6px, 18px); }
+}

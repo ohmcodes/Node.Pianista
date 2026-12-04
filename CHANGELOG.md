@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Black keys now show their note name too (C#, Re#…) on the keyboard, like the white keys.
+- Big-screen layout (1500 px and wider, e.g. a 49" ultrawide): Play, Free play, Create and Compose use the full window width; the stage grows taller (up to 74% of the height), the side panel widens and its text scales, keys get taller. Other pages (library, help) widen to 1700 px.
 - **MIDI hotkeys** ("MIDI hotkeys…" button in the Keys box on every screen): MIDI-learn any key, pad, button or knob of your MIDI device to Record, Play/pause, Stop, Restart, Listen, Play back, Volume or Auto sustain. Bindings are saved; a bound key no longer plays its note; volume defaults to CC7. `audio/midimap.js`.
 - MIDI volume (CC7, the volume knob/fader on a keyboard) sets the app volume on every screen, moves the Volume slider and shows a short "Volume N%" message.
 - SoundFonts: a downloaded bank is kept on the device (Cache Storage, plus memory) and re-used when you switch sounds back and forth; it is only downloaded once (truncated / Git-LFS-stub files are never cached).

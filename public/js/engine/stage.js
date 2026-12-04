@@ -61,7 +61,7 @@ export class Stage {
       const px = this.x.get(m - 1); if (px === undefined) continue;
       const bw = this.kw * 0.62; this.x.set(m, px + this.kw - bw / 2); this.w.set(m, bw);
     }
-    this.kh = Math.min(170, Math.max(90, this.H * 0.24));
+    this.kh = Math.min(300, Math.max(90, this.H * 0.24)); // taller keys on tall / big screens
     this.hitY = this.H - this.kh;
   }
 
@@ -321,9 +321,9 @@ export class Stage {
       g.fillStyle = down ? this.color(pr?.hand || this.handOf(m), m) : want ? this.color(wantEv?.hand || 'R', m) : black ? '#111827' : '#f1f5f9';
       g.fillRect(x, this.hitY, w, h);
       g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(x, this.hitY, w, h);
-      if (this.opts.labels !== 'off' && (!black) && w > 16) {
-        g.fillStyle = down || want ? '#0b1020' : '#64748b'; g.font = `${Math.min(12, w * 0.4)}px system-ui`; g.textAlign = 'center';
-        g.fillText(this.label(m), x + w / 2, this.hitY + h - 8);
+      if (this.opts.labels !== 'off' && w > (black ? 11 : 16)) { // white AND black keys carry their note name (letters or Do Re Mi)
+        g.fillStyle = down || want ? '#0b1020' : black ? '#e2e8f0' : '#64748b'; g.font = `${Math.min(black ? 11 : 12, w * (black ? 0.5 : 0.4))}px system-ui`; g.textAlign = 'center';
+        g.fillText(this.label(m), x + w / 2, this.hitY + h - (black ? 6 : 8));
       }
       if (this.opts.fingers && wantEv?.finger && w > 12) this.fingerBadge(g, wantEv.finger, x + w / 2, this.hitY + h - (black ? 14 : 30), Math.min(10, w * 0.4));
     };

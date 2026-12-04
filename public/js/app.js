@@ -65,6 +65,7 @@ async function route() {
   cleanup?.(); cleanup = null;
   const [, r, arg] = location.hash.split('/');
   document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === (r || '')));
+  document.body.dataset.wide = ['play', 'free', 'edit', 'compose'].includes(r) || (r === 'game' && arg) ? '1' : '';
   document.body.dataset.stage = r === 'play' || r === 'free' || (r === 'game' && arg) ? '1' : '';
   if (r === 'play') cleanup = await renderPlayer(view, decodeURIComponent(arg || ''));
   else if (r === 'edit') cleanup = await renderEditor(view, decodeURIComponent(arg || ''));
